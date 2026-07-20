@@ -1,0 +1,40 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "com.BlackSouls.BlackSoulsMod.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "AnvilUpgradeMixin",
+    "EntityTickMixin",
+    "EntityDataMixin",
+    "EntityDeathDropMixin",
+    "LivingEntityTickMixin",
+    "LivingEntityEventMixin",
+    "ItemPickupEventMixin",
+    "ItemCombinerMenuAccessor",
+    "PlayerStatsMixin",
+    "PlayerSweepMixin",
+    "ServerLevelMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ItemStackMaxStackMixin",
+    "SlotMaxStackMixin"
+  ],
+  "client": [
+    "AbstractContainerScreenAccessor",
+    "client.ContainerScreenRenderMixin",
+    "client.GuiGraphicsTooltipMixin",
+    "client.GuiHealthMixin",
+    "client.ItemInHandOutlineMixin",
+    "client.LivingEntityRendererEventMixin",
+    "client.MinecraftScreenEventMixin",
+    "client.SoundManagerEventMixin",
+    "client.GuiAccessor",
+    "client.GameRendererAccessor",
+    "client.ItemInHandRendererAccessor",
+    "client.ShaderReloadMixin",
+    "client.SpriteContentsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

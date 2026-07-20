@@ -1,0 +1,11 @@
+{
+  "entities": [
+    "player"
+  ],
+  "slots": [
+    "blacksouls/head",
+    "blacksouls/body",
+    "blacksouls/ring",
+    "blacksouls/watch"
+  ]
+}

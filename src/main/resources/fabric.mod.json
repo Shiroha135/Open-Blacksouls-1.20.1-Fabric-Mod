@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "blacksouls",
+  "version": "${version}",
+  "name": "Black Souls II",
+  "description": "A fan-made RPG overhaul mod inspired by BlackSouls II, adding skills, combat systems, and story mechanics.",
+  "authors": [
+    "Bilibili_HatsuyukiAya"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Shiroha135/Shiroha135.github.io"
+  },
+  "license": "LGPL-3.0",
+  "icon": "logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.BlackSouls.BlackSoulsMod.BlackSouls"
+    ],
+    "client": [
+      "com.BlackSouls.BlackSoulsMod.client.BlackSoulsClient"
+    ]
+  },
+  "mixins": [
+    "mixins.blacksouls.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "trinkets": ">=3.7.2"
+  }
+}

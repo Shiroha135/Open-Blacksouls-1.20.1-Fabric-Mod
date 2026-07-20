@@ -1,0 +1,7 @@
+{
+  "amount": 0,
+  "order": 3,
+  "validator_predicates": [
+    "trinkets:all"
+  ]
+}
