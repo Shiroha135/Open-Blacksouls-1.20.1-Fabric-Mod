@@ -21,12 +21,77 @@ repositories {
     }
 }
 
+def trinketsSource = configurations.detachedConfiguration(
+        dependencies.create("dev.emi:trinkets:${trinkets_version}")
+)
+trinketsSource.transitive = false
+
+def patchedTrinkets = providers.provider {
+    File source = trinketsSource.singleFile
+    File target = layout.projectDirectory.file(".gradle/compat/trinkets-${trinkets_version}-mojmap-v2.jar").asFile
+    if (!target.exists() || target.lastModified() < source.lastModified()) {
+        target.parentFile.mkdirs()
+        File temporary = new File(target.parentFile, "${target.name}.tmp")
+        def replacements = [
+                'dev/emi/trinkets/mixin/ClickableWidgetMixin.class': ['hovered': 'isHovered'],
+                'dev/emi/trinkets/mixin/CreativeInventoryScreenMixin.class': ['setSelectedTab': 'selectTab']
+        ]
+
+        new java.util.zip.ZipInputStream(new BufferedInputStream(new FileInputStream(source))).withCloseable { input ->
+            new java.util.zip.ZipOutputStream(new BufferedOutputStream(new FileOutputStream(temporary))).withCloseable { output ->
+                java.util.zip.ZipEntry entry
+                while ((entry = input.nextEntry) != null) {
+                    byte[] data = input.readAllBytes()
+                    if (replacements.containsKey(entry.name)) {
+                        replacements[entry.name].each { oldValue, newValue ->
+                            byte[] oldName = oldValue.getBytes('UTF-8')
+                            byte[] newName = newValue.getBytes('UTF-8')
+                            int match = -1
+                            for (int index = 0; index <= data.length - oldName.length - 2; index++) {
+                                if ((data[index] & 0xFF) != 0 || (data[index + 1] & 0xFF) != oldName.length) continue
+                                boolean equal = true
+                                for (int offset = 0; offset < oldName.length; offset++) {
+                                    if (data[index + 2 + offset] != oldName[offset]) {
+                                        equal = false
+                                        break
+                                    }
+                                }
+                                if (equal) {
+                                    if (match >= 0) throw new GradleException("Trinkets ${entry.name} 中出现了多个 ${oldValue} 常量")
+                                    match = index
+                                }
+                            }
+                            if (match < 0) throw new GradleException("无法定位 Trinkets ${entry.name} 中的 ${oldValue}")
+                            ByteArrayOutputStream patched = new ByteArrayOutputStream(data.length + newName.length - oldName.length)
+                            patched.write(data, 0, match)
+                            patched.write(0)
+                            patched.write(newName.length)
+                            patched.write(newName)
+                            int remainingStart = match + oldName.length + 2
+                            patched.write(data, remainingStart, data.length - remainingStart)
+                            data = patched.toByteArray()
+                        }
+                    }
+                    java.util.zip.ZipEntry patchedEntry = new java.util.zip.ZipEntry(entry.name)
+                    patchedEntry.time = entry.time
+                    output.putNextEntry(patchedEntry)
+                    output.write(data)
+                    output.closeEntry()
+                }
+            }
+        }
+        java.nio.file.Files.move(temporary.toPath(), target.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    target
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    modImplementation "dev.emi:trinkets:${trinkets_version}"
+    modImplementation files(patchedTrinkets)
+    modImplementation "dev.onyxstudios.cardinal-components-api:cardinal-components-entity:5.2.0"
 }
 
 processResources {
