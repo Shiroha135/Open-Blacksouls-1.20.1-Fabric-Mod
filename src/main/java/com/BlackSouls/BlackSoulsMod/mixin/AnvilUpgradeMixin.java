@@ -18,7 +18,7 @@ public abstract class AnvilUpgradeMixin {
     private DataSlot cost;
     @Shadow
     private int repairItemCountCost;
-    @Inject(method = "createResult", at = @At("TAIL"))
+    @Inject(method = "createResult", at = @At("RETURN"))
     private void blacksouls$createUpgradeResult(CallbackInfo callbackInfo) {
         ItemCombinerMenuAccessor accessor = (ItemCombinerMenuAccessor) this;
         net.minecraft.world.Container inputSlots = accessor.blacksouls$getInputSlots();

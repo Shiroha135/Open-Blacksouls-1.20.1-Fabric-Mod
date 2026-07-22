@@ -4,6 +4,7 @@ import com.BlackSouls.BlackSoulsMod.fabric.registry.DeferredRegister;
 import com.BlackSouls.BlackSoulsMod.fabric.registry.ForgeRegistries;
 import com.BlackSouls.BlackSoulsMod.fabric.registry.RegistryObject;
 import com.BlackSouls.BlackSoulsMod.handler.BSEntityRegistry;
+import com.BlackSouls.BlackSoulsMod.entity.EntityThrownBlade;
 import com.BlackSouls.BlackSoulsMod.handler.ModEntityEvents;
 import com.BlackSouls.BlackSoulsMod.item.ItemMaxHpMeat;
 import com.BlackSouls.BlackSoulsMod.item.ItemMaxStatsFood;
@@ -81,6 +82,32 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<MobEffect> BUFF_DAGGER_GUARD = MOB_EFFECTS.register("dagger_guard", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x9CA8B8));
     public static final RegistryObject<MobEffect> BUFF_BERSERK = MOB_EFFECTS.register("berserk", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xC63B2D));
     public static final RegistryObject<MobEffect> BUFF_STRUGGLE = MOB_EFFECTS.register("struggle", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xE6B94A));
+    public static final RegistryObject<MobEffect> BUFF_HASSO = MOB_EFFECTS.register("hasso", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x8B2035));
+    public static final RegistryObject<MobEffect> BUFF_MANA_REGEN = MOB_EFFECTS.register("mana_regen", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x79C8FF));
+    public static final RegistryObject<MobEffect> BUFF_OILY = MOB_EFFECTS.register("oily", () -> new PotionSpeedShift(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x4A3723, "2d564afc-d614-4871-8d67-4bf98ac4d811", -0.20D));
+    public static final RegistryObject<MobEffect> BUFF_WEAKNESS = MOB_EFFECTS.register("weakness", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x6F5842));
+    public static final RegistryObject<MobEffect> BUFF_HP_REGEN = MOB_EFFECTS.register("hp_regen", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x8FD486));
+    public static final RegistryObject<MobEffect> BUFF_HP_MP_UP = MOB_EFFECTS.register("hp_mp_up", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xD58BE8));
+    public static final RegistryObject<MobEffect> BUFF_JUGGLING_EVASION = MOB_EFFECTS.register("juggling_evasion", () -> new PotionSpeedShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xB5F3D8, "c3456a45-308c-46f4-b1ce-06f84e59ac44", 0.50D));
+    public static final RegistryObject<MobEffect> BUFF_NECRONOMICON = MOB_EFFECTS.register("necronomicon", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x38204F));
+    public static final RegistryObject<MobEffect> BUFF_COUNTER_STANCE = MOB_EFFECTS.register("counter_stance", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xD7B46A));
+    public static final RegistryObject<MobEffect> BUFF_FRAGILE = MOB_EFFECTS.register("fragile", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x8B6C78));
+    public static final RegistryObject<MobEffect> BUFF_SELF_HARM = MOB_EFFECTS.register("self_harm", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x9E2535));
+    public static final RegistryObject<MobEffect> BUFF_AIM = MOB_EFFECTS.register("aim", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xD8C99C));
+    public static final RegistryObject<MobEffect> BUFF_HAKI = MOB_EFFECTS.register("haki", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xE4A745));
+    public static final RegistryObject<MobEffect> BUFF_QUICK_RELOAD = MOB_EFFECTS.register("quick_reload", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xCAD7E8));
+    public static final RegistryObject<MobEffect> BUFF_QUICK_RELOAD_CRIT = MOB_EFFECTS.register("quick_reload_crit", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xF2C35A));
+    public static final RegistryObject<MobEffect> BUFF_MAD_BIRD_CALL = MOB_EFFECTS.register("mad_bird_call", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xA7324A));
+    public static final RegistryObject<MobEffect> BUFF_ECLIPSE = MOB_EFFECTS.register("eclipse", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xD7C98B));
+    public static final RegistryObject<MobEffect> BUFF_HIGH_MOBILITY = MOB_EFFECTS.register("high_mobility", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x55CFE8));
+    public static final RegistryObject<MobEffect> BUFF_SLAUGHTER_MODE = MOB_EFFECTS.register("slaughter_mode", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xA91E28));
+    public static final RegistryObject<MobEffect> BUFF_DUAL_SWORD_AURA = MOB_EFFECTS.register("dual_sword_aura", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xE8F5FF));
+    public static final RegistryObject<MobEffect> BUFF_GUNBLADE_AMMO_I = MOB_EFFECTS.register("gunblade_ammo_i", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xF2D6A2));
+    public static final RegistryObject<MobEffect> BUFF_GUNBLADE_AMMO_II = MOB_EFFECTS.register("gunblade_ammo_ii", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xF2A65A));
+    public static final RegistryObject<MobEffect> BUFF_GUNBLADE_AMMO_III = MOB_EFFECTS.register("gunblade_ammo_iii", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xE04B3F));
+    public static final RegistryObject<MobEffect> BUFF_EXPOSED_WEAKNESS = MOB_EFFECTS.register("exposed_weakness", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0xF0E5C0));
+    public static final RegistryObject<MobEffect> BUFF_MIND_EYE = MOB_EFFECTS.register("mind_eye", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xCFEFFF));
+    public static final RegistryObject<MobEffect> BUFF_NATURAL_RECOVERY = MOB_EFFECTS.register("natural_recovery", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x88E6A5));
     public static final RegistryObject<MobEffect> BUFF_MAGIC_ATK_UP = MOB_EFFECTS.register("magic_atk_up", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xFF8ED8));
     public static final RegistryObject<MobEffect> BUFF_MAGIC_ATK_UP_2 = MOB_EFFECTS.register("magic_atk_up_2", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xFFC5F1));
     public static final RegistryObject<MobEffect> BUFF_MAGIC_ATK_DOWN = MOB_EFFECTS.register("magic_atk_down", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x8C3A72));
@@ -103,29 +130,50 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<MobEffect> BUFF_DARK_POWER = MOB_EFFECTS.register("dark_power", PotionDarkPower::new);
     public static final RegistryObject<MobEffect> BUFF_SEVERED_LEG = MOB_EFFECTS.register("severed_leg", PotionSeveredLeg::new);
     public static final RegistryObject<MobEffect> BUFF_FROSTBITE = MOB_EFFECTS.register("frostbite", PotionFrostbite::new);
+    public static final RegistryObject<MobEffect> BUFF_LACERATION = MOB_EFFECTS.register("laceration", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.HARMFUL, 0x8A2030));
+    public static final RegistryObject<MobEffect> BUFF_DEFENSE_KING = MOB_EFFECTS.register("defense_king", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0xD8C36A));
+    public static final RegistryObject<MobEffect> BUFF_PLAYWRIGHT = MOB_EFFECTS.register("playwright_effect", () -> new PotionStatShift(net.minecraft.world.effect.MobEffectCategory.BENEFICIAL, 0x8B1A1A));
     // ===========================================================================================================
     // 音效注册
     // ===========================================================================================================
     public static final RegistryObject<SoundEvent> ACID_EVENT = registerSound("acid");
+    public static final RegistryObject<SoundEvent> ABSORB1_EVENT = registerSound("absorb1");
     public static final RegistryObject<SoundEvent> ATTACK3_EVENT = registerSound("attack3");
     public static final RegistryObject<SoundEvent> BATTLE3_EVENT =  registerSound("battle3");
     public static final RegistryObject<SoundEvent> BLIND_EVENT = registerSound("blind");
+    public static final RegistryObject<SoundEvent> BLOW1_EVENT = registerSound("blow1");
+    public static final RegistryObject<SoundEvent> BLOW2_EVENT = registerSound("blow2");
+    public static final RegistryObject<SoundEvent> BLOW4_EVENT = registerSound("blow4");
     public static final RegistryObject<SoundEvent> BLOW6_EVENT = registerSound("blow6");
     public static final RegistryObject<SoundEvent> BLOW7_EVENT = registerSound("blow7");
+    public static final RegistryObject<SoundEvent> BLOW3_EVENT = registerSound("blow3");
+    public static final RegistryObject<SoundEvent> BLOW5_EVENT = registerSound("blow5");
     public static final RegistryObject<SoundEvent> BREAK_EVENT = registerSound("break");
+    public static final RegistryObject<SoundEvent> BOW1_EVENT = registerSound("bow1");
+    public static final RegistryObject<SoundEvent> BOW2_EVENT = registerSound("bow2");
+    public static final RegistryObject<SoundEvent> BOW4_EVENT = registerSound("bow4");
     public static final RegistryObject<SoundEvent> CRASH_EVENT = registerSound("crash");
     public static final RegistryObject<SoundEvent> CURSOR1_EVENT = registerSound("cursor1");
     public static final RegistryObject<SoundEvent> DAO_EVENT = registerSound("dao");
+    public static final RegistryObject<SoundEvent> BLOOD_SPLATTER_EVENT = registerSound("blood_splatter");
     public static final RegistryObject<SoundEvent> DARKNESS3_EVENT = registerSound("darkness3");
+    public static final RegistryObject<SoundEvent> DARKNESS1_EVENT = registerSound("darkness1");
+    public static final RegistryObject<SoundEvent> DARKNESS4_EVENT = registerSound("darkness4");
     public static final RegistryObject<SoundEvent> DARKNESS5_EVENT = registerSound("darkness5");
+    public static final RegistryObject<SoundEvent> DARKNESS6_EVENT = registerSound("darkness6");
     public static final RegistryObject<SoundEvent> DARKNESS7_EVENT = registerSound("darkness7");
+    public static final RegistryObject<SoundEvent> DARKNESS8_EVENT = registerSound("darkness8");
     public static final RegistryObject<SoundEvent> DAMAGE4_EVENT = registerSound("damage4");
+    public static final RegistryObject<SoundEvent> DAMAGE2_EVENT = registerSound("damage2");
     public static final RegistryObject<SoundEvent> DOWN2_EVENT = registerSound("down2");
     public static final RegistryObject<SoundEvent> EARTH6_EVENT = registerSound("earth6");
     public static final RegistryObject<SoundEvent> EARTH1_EVENT = registerSound("earth1");
+    public static final RegistryObject<SoundEvent> EARTH2_EVENT = registerSound("earth2");
     public static final RegistryObject<SoundEvent> EARTH5_EVENT = registerSound("earth5");
     public static final RegistryObject<SoundEvent> EVASION1_EVENT  = registerSound("evasion1");
+    public static final RegistryObject<SoundEvent> EQUIP1_EVENT = registerSound("equip1");
     public static final RegistryObject<SoundEvent> EXPLOSION3_EVENT =registerSound("explosion3");
+    public static final RegistryObject<SoundEvent> EXPLOSION2_EVENT = registerSound("explosion2");
     public static final RegistryObject<SoundEvent> FIRE2_EVENT = registerSound("fire2");
     public static final RegistryObject<SoundEvent> FIRE1_EVENT = registerSound("fire1");
     public static final RegistryObject<SoundEvent> FIRE3_EVENT = registerSound("fire3");
@@ -139,6 +187,7 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<SoundEvent> FOG2_EVENT = registerSound("fog2");
     public static final RegistryObject<SoundEvent> GUCHA004A_EVENT = registerSound("gucha004a");
     public static final RegistryObject<SoundEvent> GUN1_EVENT = registerSound("gun1");
+    public static final RegistryObject<SoundEvent> GUN2_EVENT = registerSound("gun2");
     public static final RegistryObject<SoundEvent> ICE1_EVENT = registerSound("ice1");
     public static final RegistryObject<SoundEvent> ICE2_EVENT = registerSound("ice2");
     public static final RegistryObject<SoundEvent> ICE4_EVENT = registerSound("ice4");
@@ -148,6 +197,9 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<SoundEvent> ITEM1_EVENT = registerSound("item1");
     public static final RegistryObject<SoundEvent> KEY_EVENT = registerSound("key");
     public static final RegistryObject<SoundEvent> MAGIC1_EVENT = registerSound("magic1");
+    public static final RegistryObject<SoundEvent> MAGIC2_EVENT = registerSound("magic2");
+    public static final RegistryObject<SoundEvent> MAGIC4_EVENT = registerSound("magic4");
+    public static final RegistryObject<SoundEvent> MAGIC7_EVENT = registerSound("magic7");
     public static final RegistryObject<SoundEvent> MBJH_ME03_EVENT = registerSound("mbjh_me03");
     public static final RegistryObject<SoundEvent> MONSTER4_EVENT = registerSound("monster4");
     public static final RegistryObject<SoundEvent> MONSTER1_EVENT = registerSound("monster1");
@@ -158,28 +210,39 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<SoundEvent> RAISE1_EVENT = registerSound("raise1");
     public static final RegistryObject<SoundEvent> SAINT6_EVENT = registerSound("saint6");
     public static final RegistryObject<SoundEvent> SAINT7_EVENT = registerSound("saint7");
+    public static final RegistryObject<SoundEvent> SAINT8_EVENT = registerSound("saint8");
     public static final RegistryObject<SoundEvent> SAINT9_EVENT = registerSound("saint9");
+    public static final RegistryObject<SoundEvent> SAINT3_EVENT = registerSound("saint3");
     public static final RegistryObject<SoundEvent> SAND_EVENT = registerSound("sand");
     public static final RegistryObject<SoundEvent> PUSH_EVENT = registerSound("push");
     public static final RegistryObject<SoundEvent> SHOTGUN_FIRE_EVENT = registerSound("shotgun_fire");
     public static final RegistryObject<SoundEvent> SKILL1_EVENT =  registerSound("skill1");
     public static final RegistryObject<SoundEvent> SKILL3_EVENT =  registerSound("skill3");
+    public static final RegistryObject<SoundEvent> SKILL2_EVENT = registerSound("skill2");
     public static final RegistryObject<SoundEvent> SLASH1_EVENT = registerSound("slash1");
     public static final RegistryObject<SoundEvent> SLASH2_EVENT = registerSound("slash2");
     public static final RegistryObject<SoundEvent> SLASH3_EVENT = registerSound("slash3");
     public static final RegistryObject<SoundEvent> SLASH4_EVENT = registerSound("slash4");
+    public static final RegistryObject<SoundEvent> SLASH5_EVENT = registerSound("slash5");
+    public static final RegistryObject<SoundEvent> SLASH6_EVENT = registerSound("slash6");
+    public static final RegistryObject<SoundEvent> SLASH7_EVENT = registerSound("slash7");
     public static final RegistryObject<SoundEvent> SLASH8_EVENT = registerSound("slash8");
     public static final RegistryObject<SoundEvent> SLASH9_EVENT = registerSound("slash9");
     public static final RegistryObject<SoundEvent> SLASH10_EVENT = registerSound("slash10");
     public static final RegistryObject<SoundEvent> SLASH11_EVENT = registerSound("slash11");
     public static final RegistryObject<SoundEvent> SLASH12_EVENT = registerSound("slash12");
     public static final RegistryObject<SoundEvent> SLEEP_EVENT = registerSound("sleep");
+    public static final RegistryObject<SoundEvent> SILENCE_EVENT = registerSound("silence");
     public static final RegistryObject<SoundEvent> SONG_EVENT = registerSound("song");
     public static final RegistryObject<SoundEvent> SWORD1_EVENT = registerSound("sword1");
     public static final RegistryObject<SoundEvent> SWORD3_EVENT = registerSound("sword3");
     public static final RegistryObject<SoundEvent> SWORD4_EVENT = registerSound("sword4");
     public static final RegistryObject<SoundEvent> SWORD5_EVENT = registerSound("sword5");
+    public static final RegistryObject<SoundEvent> DAO2_EVENT = registerSound("dao2");
+    public static final RegistryObject<SoundEvent> DAO3_EVENT = registerSound("dao3");
     public static final RegistryObject<SoundEvent> THUNDER1_EVENT = registerSound("thunder1");
+    public static final RegistryObject<SoundEvent> TELEPORT_EVENT = registerSound("teleport");
+    public static final RegistryObject<SoundEvent> SWORD_STAB_EVENT = registerSound("sword_stab");
     public static final RegistryObject<SoundEvent> THUNDER7_EVENT = registerSound("thunder7");
     public static final RegistryObject<SoundEvent> THUNDER5_EVENT = registerSound("thunder5");
     public static final RegistryObject<SoundEvent> THUNDER8_EVENT = registerSound("thunder8");
@@ -189,8 +252,29 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<SoundEvent> UP4_EVENT = registerSound("up4");
     public static final RegistryObject<SoundEvent> WATER1_EVENT = registerSound("water1");
     public static final RegistryObject<SoundEvent> WIND1_EVENT = registerSound("wind1");
+    public static final RegistryObject<SoundEvent> WIND5_EVENT = registerSound("wind5");
     public static final RegistryObject<SoundEvent> WIND7_EVENT = registerSound("wind7");
+    public static final RegistryObject<SoundEvent> WIND8_EVENT = registerSound("wind8");
     public static final RegistryObject<SoundEvent> WIND10_EVENT = registerSound("wind10");
+    public static final RegistryObject<SoundEvent> WIND6_EVENT = registerSound("wind6");
+    public static final RegistryObject<SoundEvent> UP1_EVENT = registerSound("up1");
+    public static final RegistryObject<SoundEvent> COLLAPSE2_EVENT = registerSound("collapse2");
+    public static final RegistryObject<SoundEvent> POLLEN_EVENT = registerSound("pollen");
+    public static final RegistryObject<SoundEvent> BIRD_CRY_EVENT = registerSound("bird_cry");
+    public static final RegistryObject<SoundEvent> WIND2_EVENT = registerSound("wind2");
+    public static final RegistryObject<SoundEvent> ITEM3_EVENT = registerSound("item3");
+    public static final RegistryObject<SoundEvent> DIVE_EVENT = registerSound("dive");
+    public static final RegistryObject<SoundEvent> POISON_EVENT = registerSound("poison");
+    public static final RegistryObject<SoundEvent> WATER6_EVENT = registerSound("water6");
+    public static final RegistryObject<SoundEvent> HEAL4_EVENT = registerSound("heal4");
+    public static final RegistryObject<SoundEvent> METAL1_EVENT = registerSound("metal1");
+    public static final RegistryObject<SoundEvent> METAL2_EVENT = registerSound("metal2");
+    public static final RegistryObject<SoundEvent> CHAINSAW_REV_EVENT = registerSound("chainsaw_rev");
+    public static final RegistryObject<SoundEvent> MAGIC5_EVENT = registerSound("magic5");
+    public static final RegistryObject<SoundEvent> SWITCH2_EVENT = registerSound("switch2");
+    public static final RegistryObject<SoundEvent> THUNDER6_EVENT = registerSound("thunder6");
+    public static final RegistryObject<SoundEvent> SNIPER_RIFLE_EVENT = registerSound("sniper_rifle");
+    public static final RegistryObject<SoundEvent> GUN_GIRD1_EVENT = registerSound("gun_gird1");
 
     //boss战洛德
     public static final RegistryObject<SoundEvent> HELL_PRINCE_BGM_EVENT = registerSound("hell_prince_bgm");
@@ -305,6 +389,41 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<Item> THROWING_KNIFE = ITEMS.register("throwing_knife", () -> new ItemThrowingKnife(new Item.Properties()));
     // 手术刀
     public static final RegistryObject<Item> SCALPEL = ITEMS.register("scalpel", () -> new ItemScalpel(new Item.Properties()));
+    // 魔石
+    public static final RegistryObject<Item> MAGIC_STONE = ITEMS.register("magic_stone", () -> new ItemMagicStone(new Item.Properties()));
+    // 火焰壶
+    public static final RegistryObject<Item> FIRE_BOMB = ITEMS.register("fire_bomb", () -> new ItemThrownConsumable(new Item.Properties(), EntityThrownBlade.MODE_FIRE_BOMB, false, 204, EVASION1_EVENT));
+    // 屎块
+    public static final RegistryObject<Item> DUNG_PIE = ITEMS.register("dung_pie", () -> new ItemThrownConsumable(new Item.Properties(), EntityThrownBlade.MODE_DUNG_PIE, false, 205, EVASION1_EVENT));
+    // 万能钥匙
+    public static final RegistryObject<Item> MASTER_KEY = ITEMS.register("master_key", () -> new ItemMasterKey(new Item.Properties()));
+    // 油壶
+    public static final RegistryObject<Item> OIL_URN = ITEMS.register("oil_urn", () -> new ItemThrownConsumable(new Item.Properties(), EntityThrownBlade.MODE_OIL_URN, true, 206, EVASION1_EVENT));
+    // 不死者杀手菇
+    public static final RegistryObject<Item> UNDEAD_KILLER_MUSHROOM = ITEMS.register("undead_killer_mushroom", () -> new ItemThrownConsumable(new Item.Properties(), EntityThrownBlade.MODE_UNDEAD_KILLER_MUSHROOM, true, 210, EVASION1_EVENT));
+    // 精力剂
+    public static final RegistryObject<Item> STAMINA_TONIC = ITEMS.register("stamina_tonic", () -> new ItemStaminaTonic(new Item.Properties()));
+    public static final RegistryObject<Item> FAIRY_FEATHER = ITEMS.register("fairy_feather", () -> new ItemParameterBoost(new Item.Properties(), ItemParameterBoost.Mode.SPEED));
+    public static final RegistryObject<Item> BLOODSTAINED_KEY = ITEMS.register("bloodstained_key", () -> new ItemSimpleLore(new Item.Properties().stacksTo(1), 1));
+    public static final RegistryObject<Item> DRINK_ME = ITEMS.register("drink_me", () -> new ItemUnavailableStoryConsumable(new Item.Properties().stacksTo(1), "message.blacksouls.story_map_only"));
+    public static final RegistryObject<Item> EAT_ME = ITEMS.register("eat_me", () -> new ItemUnavailableStoryConsumable(new Item.Properties().stacksTo(1), "message.blacksouls.story_map_only"));
+    public static final RegistryObject<Item> RABBIT_KEY = ITEMS.register("rabbit_key", () -> new ItemSimpleLore(new Item.Properties().stacksTo(1), 2));
+    public static final RegistryObject<Item> GOLDEN_EGG = ITEMS.register("golden_egg", () -> new ItemSoul(new Item.Properties(), 250000, "item.blacksouls.golden_egg.lore.1", "item.blacksouls.golden_egg.lore.2"));
+    public static final RegistryObject<Item> TRAIN_TICKET = ITEMS.register("train_ticket", () -> new ItemSimpleLore(new Item.Properties().stacksTo(1), 1, true));
+    public static final RegistryObject<Item> ENTRY_PASS = ITEMS.register("entry_pass", () -> new ItemSimpleLore(new Item.Properties().stacksTo(1), 1, true));
+    public static final RegistryObject<Item> ALICE_ITEM = ITEMS.register("alice", () -> new ItemSimpleLore(new Item.Properties().stacksTo(1), 1, true));
+    public static final RegistryObject<Item> MAD_GEAR = ITEMS.register("mad_gear", () -> new ItemMadGear(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> NIGHTMARE_LANTERN = ITEMS.register("nightmare_lantern", () -> new ItemThrownConsumable(new Item.Properties(), EntityThrownBlade.MODE_NIGHTMARE_LANTERN, false, 204, EVASION1_EVENT));
+    public static final RegistryObject<Item> SATYRS_THING = ITEMS.register("satyrs_thing", () -> new ItemGrantWhiteStickyThing(new Item.Properties()));
+    public static final RegistryObject<Item> ANCIENT_KINGS_BONE_DUST = ITEMS.register("ancient_kings_bone_dust", () -> new ItemReturnToBonfire(new Item.Properties()));
+    public static final RegistryObject<Item> SQUIRREL_FUR = ITEMS.register("squirrel_fur", () -> new ItemUnavailableStoryConsumable(new Item.Properties(), "message.blacksouls.chaos_dungeon_only"));
+    public static final RegistryObject<Item> FILTHY_LIQUID = ITEMS.register("filthy_liquid", () -> new ItemFilthyLiquid(new Item.Properties()));
+    public static final RegistryObject<Item> BLUEBIRD_FEATHER = ITEMS.register("bluebird_feather", () -> new ItemParameterBoost(new Item.Properties(), ItemParameterBoost.Mode.LUCK));
+    public static final RegistryObject<Item> TINKER_BELLS_SCALE_POWDER = ITEMS.register("tinker_bells_scale_powder", () -> new ItemTinkerBellScalePowder(new Item.Properties()));
+    public static final RegistryObject<Item> OUIJA_BOARD = ITEMS.register("ouija_board", () -> new ItemAreaAttackConsumable(new Item.Properties(), ItemAreaAttackConsumable.Mode.OUIJA_BOARD));
+    public static final RegistryObject<Item> ROLDS_FOUNTAIN_PEN = ITEMS.register("rolds_fountain_pen", () -> new ItemParameterBoost(new Item.Properties(), ItemParameterBoost.Mode.HP_MP));
+    public static final RegistryObject<Item> COLD_VALLEY_BREATH = ITEMS.register("cold_valley_breath", () -> new ItemAreaAttackConsumable(new Item.Properties(), ItemAreaAttackConsumable.Mode.COLD_VALLEY_BREATH));
+    public static final RegistryObject<Item> NECRONOMICON = ITEMS.register("necronomicon", () -> new ItemNecronomicon(new Item.Properties()));
     // 炭松脂
     public static final RegistryObject<Item> CHARCOAL_PINE_RESIN = ITEMS.register("charcoal_pine_resin", () -> new ItemWeaponResin(new Item.Properties(), BUFF_FIRE_POWER, 2000, 57, FIRE4_EVENT, null, 0, true, -1.1F));
     // 黄金松脂
@@ -375,6 +494,17 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<Item> WARRIOR_ARMOR = ITEMS.register("warrior_armor", () -> new ItemWarriorArmor(new Item.Properties()));
     public static final RegistryObject<Item> WHITE_HAIRBAND = ITEMS.register("white_hairband", () -> new ItemWhiteHairband(new Item.Properties()));
     public static final RegistryObject<Item> GENTLEMAN_COAT = ITEMS.register("gentleman_coat", () -> new ItemGentlemanCoat(new Item.Properties()));
+    public static final RegistryObject<Item> WORK_CLOTHES = ITEMS.register("work_clothes", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.WORK_CLOTHES, new Item.Properties()));
+    public static final RegistryObject<Item> ABYSS_ARMOR = ITEMS.register("abyss_armor", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.ABYSS_ARMOR, new Item.Properties()));
+    public static final RegistryObject<Item> ABYSS_HELMET = ITEMS.register("abyss_helmet", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.ABYSS_HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> YELLOW_CLOTH = ITEMS.register("yellow_cloth", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.YELLOW_CLOTH, new Item.Properties()));
+    public static final RegistryObject<Item> PLAYWRIGHT_HEADSCARF = ITEMS.register("playwright_headscarf", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.PLAYWRIGHT_HEADSCARF, new Item.Properties()));
+    public static final RegistryObject<Item> FALSE_ANGEL_CROWN = ITEMS.register("false_angel_crown", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.FALSE_ANGEL_CROWN, new Item.Properties()));
+    public static final RegistryObject<Item> WINTER_MAGE_COAT = ITEMS.register("winter_mage_coat", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.WINTER_MAGE_COAT, new Item.Properties()));
+    public static final RegistryObject<Item> WINTER_KNIGHT_ARMOR = ITEMS.register("winter_knight_armor", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.WINTER_KNIGHT_ARMOR, new Item.Properties()));
+    public static final RegistryObject<Item> WINTER_KNIGHT_HELMET = ITEMS.register("winter_knight_helmet", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.WINTER_KNIGHT_HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> WINDLESS_CLOTHES = ITEMS.register("windless_clothes", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.WINDLESS_CLOTHES, new Item.Properties()));
+    public static final RegistryObject<Item> MIRACLE_SHRINE_MAIDEN_GARB = ITEMS.register("miracle_shrine_maiden_garb", () -> new ItemOriginalAccessory(ItemOriginalAccessory.Profile.MIRACLE_SHRINE_MAIDEN_GARB, new Item.Properties()));
     // =========================================================================================================================================================================
     // 戒指
     // =========================================================================================================================================================================
@@ -416,6 +546,114 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<Item> RING_HUNYA = ITEMS.register("ring_hunya", () -> new ItemRingHunya(new Item.Properties()));
     public static final RegistryObject<Item> RING_KNIGHT = ITEMS.register("ring_knight", () -> new ItemRingKnight(new Item.Properties()));
     public static final RegistryObject<Item> RING_ANGEL = ITEMS.register("ring_angel", () -> new ItemRingAngel(new Item.Properties()));
+    public static final RegistryObject<Item> RING_TENACIOUS = ITEMS.register("ring_tenacious", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TENACIOUS, new Item.Properties()));
+    public static final RegistryObject<Item> RING_REBELLION = ITEMS.register("ring_rebellion", () -> new ItemOriginalRing(ItemOriginalRing.Profile.REBELLION, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MIRACLE = ITEMS.register("ring_miracle", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MIRACLE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MURDER_CLOWN = ITEMS.register("ring_murder_clown", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MURDER_CLOWN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BLACK_GOAT = ITEMS.register("ring_black_goat", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BLACK_GOAT, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BARBER = ITEMS.register("ring_barber", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BARBER, new Item.Properties()));
+    public static final RegistryObject<Item> RING_VANITY = ITEMS.register("ring_vanity", () -> new ItemOriginalRing(ItemOriginalRing.Profile.VANITY, new Item.Properties()));
+    public static final RegistryObject<Item> RING_APPLE = ITEMS.register("ring_apple", () -> new ItemOriginalRing(ItemOriginalRing.Profile.APPLE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LUNDINIAN = ITEMS.register("ring_lundinian", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LUNDINIAN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PUMPKIN_KNIGHT = ITEMS.register("ring_pumpkin_knight", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PUMPKIN_KNIGHT, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SNIPER = ITEMS.register("ring_sniper", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SNIPER, new Item.Properties()));
+    public static final RegistryObject<Item> RING_DEEP_ONE = ITEMS.register("ring_deep_one", () -> new ItemOriginalRing(ItemOriginalRing.Profile.DEEP_ONE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WHITE_RAVEN = ITEMS.register("ring_white_raven", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WHITE_RAVEN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_DULL_WOOD_GRAIN = ITEMS.register("ring_dull_wood_grain", () -> new ItemOriginalRing(ItemOriginalRing.Profile.DULL_WOOD_GRAIN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_TOTO = ITEMS.register("ring_toto", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TOTO, new Item.Properties()));
+    public static final RegistryObject<Item> RING_FOUR_LEAF_CLOVER = ITEMS.register("ring_four_leaf_clover", () -> new ItemOriginalRing(ItemOriginalRing.Profile.FOUR_LEAF_CLOVER, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PUPPET = ITEMS.register("ring_puppet", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PUPPET, new Item.Properties()));
+    public static final RegistryObject<Item> RING_EDITH = ITEMS.register("ring_edith", () -> new ItemOriginalRing(ItemOriginalRing.Profile.EDITH, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PRICKETT = ITEMS.register("ring_prickett", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PRICKETT, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LIFE_PLUS_1 = ITEMS.register("life_ring_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LIFE_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LIFE_PLUS_2 = ITEMS.register("life_ring_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LIFE_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LIFE_PLUS_3 = ITEMS.register("life_ring_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LIFE_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_TENACIOUS_PLUS_1 = ITEMS.register("ring_tenacious_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TENACIOUS_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_TENACIOUS_PLUS_2 = ITEMS.register("ring_tenacious_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TENACIOUS_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_TENACIOUS_PLUS_3 = ITEMS.register("ring_tenacious_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TENACIOUS_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PUYO_PLUS_1 = ITEMS.register("ring_puyo_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PUYO_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PUYO_PLUS_2 = ITEMS.register("ring_puyo_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PUYO_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PUYO_PLUS_3 = ITEMS.register("ring_puyo_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PUYO_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HUNYA_PLUS_1 = ITEMS.register("ring_hunya_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HUNYA_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HUNYA_PLUS_2 = ITEMS.register("ring_hunya_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HUNYA_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HUNYA_PLUS_3 = ITEMS.register("ring_hunya_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HUNYA_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_VOID_PLUS_1 = ITEMS.register("ring_void_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.VOID_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_VOID_PLUS_2 = ITEMS.register("ring_void_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.VOID_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_VOID_PLUS_3 = ITEMS.register("ring_void_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.VOID_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_EVIL_EYE_PLUS_1 = ITEMS.register("ring_evil_eye_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.EVIL_EYE_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_EVIL_EYE_PLUS_2 = ITEMS.register("ring_evil_eye_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.EVIL_EYE_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_EVIL_EYE_PLUS_3 = ITEMS.register("ring_evil_eye_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.EVIL_EYE_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GODDESS_PLUS_1 = ITEMS.register("ring_goddess_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GODDESS_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GODDESS_PLUS_2 = ITEMS.register("ring_goddess_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GODDESS_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GODDESS_PLUS_3 = ITEMS.register("ring_goddess_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GODDESS_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_IRON_PROTECTION_PLUS_1 = ITEMS.register("ring_iron_protection_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.IRON_PROTECTION_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_IRON_PROTECTION_PLUS_2 = ITEMS.register("ring_iron_protection_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.IRON_PROTECTION_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_IRON_PROTECTION_PLUS_3 = ITEMS.register("ring_iron_protection_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.IRON_PROTECTION_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MAGIC_STONE_PLUS_1 = ITEMS.register("ring_magic_stone_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MAGIC_STONE_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MAGIC_STONE_PLUS_2 = ITEMS.register("ring_magic_stone_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MAGIC_STONE_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MAGIC_STONE_PLUS_3 = ITEMS.register("ring_magic_stone_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MAGIC_STONE_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SNIPER_PLUS_1 = ITEMS.register("ring_sniper_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SNIPER_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SNIPER_PLUS_2 = ITEMS.register("ring_sniper_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SNIPER_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SNIPER_PLUS_3 = ITEMS.register("ring_sniper_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SNIPER_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WASP_PLUS_1 = ITEMS.register("ring_wasp_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WASP_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WASP_PLUS_2 = ITEMS.register("ring_wasp_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WASP_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WASP_PLUS_3 = ITEMS.register("ring_wasp_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WASP_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BLADES_PLUS_1 = ITEMS.register("ring_blades_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BLADES_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BLADES_PLUS_2 = ITEMS.register("ring_blades_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BLADES_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BLADES_PLUS_3 = ITEMS.register("ring_blades_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BLADES_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GUARD_PLUS_1 = ITEMS.register("ring_guard_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GUARD_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GUARD_PLUS_2 = ITEMS.register("ring_guard_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GUARD_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GUARD_PLUS_3 = ITEMS.register("ring_guard_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GUARD_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WIND_GOD_PLUS_1 = ITEMS.register("ring_wind_god_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WIND_GOD_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WIND_GOD_PLUS_2 = ITEMS.register("ring_wind_god_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WIND_GOD_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WIND_GOD_PLUS_3 = ITEMS.register("ring_wind_god_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WIND_GOD_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SPELL_PLUS_1 = ITEMS.register("ring_spell_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SPELL_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SPELL_PLUS_2 = ITEMS.register("ring_spell_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SPELL_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SPELL_PLUS_3 = ITEMS.register("ring_spell_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SPELL_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LUNDINIAN_PLUS_1 = ITEMS.register("ring_lundinian_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LUNDINIAN_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LUNDINIAN_PLUS_2 = ITEMS.register("ring_lundinian_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LUNDINIAN_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LUNDINIAN_PLUS_3 = ITEMS.register("ring_lundinian_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LUNDINIAN_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_CUT_DOWN = ITEMS.register("ring_cut_down", () -> new ItemOriginalRing(ItemOriginalRing.Profile.CUT_DOWN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_GHOUL = ITEMS.register("ring_ghoul", () -> new ItemOriginalRing(ItemOriginalRing.Profile.GHOUL, new Item.Properties()));
+    public static final RegistryObject<Item> RING_ALMIGHTY = ITEMS.register("ring_almighty", () -> new ItemOriginalRing(ItemOriginalRing.Profile.ALMIGHTY, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SIN_PLUS_1 = ITEMS.register("ring_sin_plus_1", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SIN_PLUS_1, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SIN_PLUS_2 = ITEMS.register("ring_sin_plus_2", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SIN_PLUS_2, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SIN_PLUS_3 = ITEMS.register("ring_sin_plus_3", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SIN_PLUS_3, new Item.Properties()));
+    public static final RegistryObject<Item> RING_UNICORN = ITEMS.register("ring_unicorn", () -> new ItemOriginalRing(ItemOriginalRing.Profile.UNICORN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_LION = ITEMS.register("ring_lion", () -> new ItemOriginalRing(ItemOriginalRing.Profile.LION, new Item.Properties()));
+    public static final RegistryObject<Item> RING_TIGER_FOX = ITEMS.register("ring_tiger_fox", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TIGER_FOX, new Item.Properties()));
+    public static final RegistryObject<Item> RING_ICE_STONE = ITEMS.register("ring_ice_stone", () -> new ItemOriginalRing(ItemOriginalRing.Profile.ICE_STONE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_OLD_KING = ITEMS.register("ring_old_king", () -> new ItemOriginalRing(ItemOriginalRing.Profile.OLD_KING, new Item.Properties()));
+    public static final RegistryObject<Item> RING_POLAR_BEAR = ITEMS.register("ring_polar_bear", () -> new ItemOriginalRing(ItemOriginalRing.Profile.POLAR_BEAR, new Item.Properties()));
+    public static final RegistryObject<Item> RING_DEFENSE_KING = ITEMS.register("ring_defense_king", () -> new ItemOriginalRing(ItemOriginalRing.Profile.DEFENSE_KING, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BREAK_RESISTANCE = ITEMS.register("ring_break_resistance", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BREAK_RESISTANCE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_COUNTERATTACK = ITEMS.register("ring_counterattack", () -> new ItemOriginalRing(ItemOriginalRing.Profile.COUNTERATTACK, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HOLY_FOREST = ITEMS.register("ring_holy_forest", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HOLY_FOREST, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MOLASSES = ITEMS.register("ring_molasses", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MOLASSES, new Item.Properties()));
+    public static final RegistryObject<Item> RING_RECKLESS_HERO = ITEMS.register("ring_reckless_hero", () -> new ItemOriginalRing(ItemOriginalRing.Profile.RECKLESS_HERO, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BANKER = ITEMS.register("ring_banker", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BANKER, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HEAVEN = ITEMS.register("ring_heaven", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HEAVEN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BOOTBLACK = ITEMS.register("ring_bootblack", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BOOTBLACK, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BUTCHER = ITEMS.register("ring_butcher", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BUTCHER, new Item.Properties()));
+    public static final RegistryObject<Item> RING_PROSTITUTE = ITEMS.register("ring_prostitute", () -> new ItemOriginalRing(ItemOriginalRing.Profile.PROSTITUTE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_EXORCISM = ITEMS.register("ring_exorcism", () -> new ItemOriginalRing(ItemOriginalRing.Profile.EXORCISM, new Item.Properties()));
+    public static final RegistryObject<Item> RING_FIGHTER = ITEMS.register("ring_fighter", () -> new ItemOriginalRing(ItemOriginalRing.Profile.FIGHTER, new Item.Properties()));
+    public static final RegistryObject<Item> RING_TROLL = ITEMS.register("ring_troll", () -> new ItemOriginalRing(ItemOriginalRing.Profile.TROLL, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MOSQUITO = ITEMS.register("ring_mosquito", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MOSQUITO, new Item.Properties()));
+    public static final RegistryObject<Item> RING_RED_TEARSTONE = ITEMS.register("ring_red_tearstone", () -> new ItemOriginalRing(ItemOriginalRing.Profile.RED_TEARSTONE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_WALRUS = ITEMS.register("ring_walrus", () -> new ItemOriginalRing(ItemOriginalRing.Profile.WALRUS, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HELL_DESTRUCTION = ITEMS.register("ring_hell_destruction", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HELL_DESTRUCTION, new Item.Properties()));
+    public static final RegistryObject<Item> RING_HEART_KNIGHT = ITEMS.register("ring_heart_knight", () -> new ItemOriginalRing(ItemOriginalRing.Profile.HEART_KNIGHT, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SPADE_KNIGHT = ITEMS.register("ring_spade_knight", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SPADE_KNIGHT, new Item.Properties()));
+    public static final RegistryObject<Item> RING_CLUB_KNIGHT = ITEMS.register("ring_club_knight", () -> new ItemOriginalRing(ItemOriginalRing.Profile.CLUB_KNIGHT, new Item.Properties()));
+    public static final RegistryObject<Item> RING_SIN = ITEMS.register("ring_sin", () -> new ItemOriginalRing(ItemOriginalRing.Profile.SIN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_STAR = ITEMS.register("ring_star", () -> new ItemOriginalRing(ItemOriginalRing.Profile.STAR, new Item.Properties()));
+    public static final RegistryObject<Item> RING_OGRE = ITEMS.register("ring_ogre", () -> new ItemOriginalRing(ItemOriginalRing.Profile.OGRE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_BEE = ITEMS.register("ring_bee", () -> new ItemOriginalRing(ItemOriginalRing.Profile.BEE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_FRENZIED_KING = ITEMS.register("ring_frenzied_king", () -> new ItemOriginalRing(ItemOriginalRing.Profile.FRENZIED_KING, new Item.Properties()));
+    public static final RegistryObject<Item> RING_IDATEN = ITEMS.register("ring_idaten", () -> new ItemOriginalRing(ItemOriginalRing.Profile.IDATEN, new Item.Properties()));
+    public static final RegistryObject<Item> RING_MY_STRUGGLE = ITEMS.register("ring_my_struggle", () -> new ItemOriginalRing(ItemOriginalRing.Profile.MY_STRUGGLE, new Item.Properties()));
+    public static final RegistryObject<Item> RING_ADULTERY = ITEMS.register("ring_adultery", () -> new ItemOriginalRing(ItemOriginalRing.Profile.ADULTERY, new Item.Properties()));
     // =========================================================================================================================================================================
     // 武器/盾
     // =========================================================================================================================================================================
@@ -436,6 +674,54 @@ public class BlackSouls implements ModInitializer {
     public static final RegistryObject<Item> VORPAL_SWORD = ITEMS.register("vorpal_sword", () -> new ItemVorpalSword(new Item.Properties()));
     public static final RegistryObject<Item> CLUB = ITEMS.register("club", () -> new ItemClub(new Item.Properties()));
     public static final RegistryObject<Item> KING_CLUB = ITEMS.register("king_club", () -> new ItemKingClub(new Item.Properties()));
+    public static final RegistryObject<Item> MAGIC_BLADE = ITEMS.register("magic_blade", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MAGIC_BLADE, new Item.Properties()));
+    public static final RegistryObject<Item> DEMON_GOD_BLADE = ITEMS.register("demon_god_blade", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DEMON_GOD_BLADE, new Item.Properties()));
+    public static final RegistryObject<Item> MAGICIANS_STAFF = ITEMS.register("magicians_staff", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MAGICIANS_STAFF, new Item.Properties()));
+    public static final RegistryObject<Item> ALL_CREATION_STAFF = ITEMS.register("all_creation_staff", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.ALL_CREATION_STAFF, new Item.Properties()));
+    public static final RegistryObject<Item> DOUBLE_EDGED_GREATSWORD = ITEMS.register("double_edged_greatsword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DOUBLE_EDGED_GREATSWORD, new Item.Properties()));
+    public static final RegistryObject<Item> RAGNAROK = ITEMS.register("ragnarok", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.RAGNAROK, new Item.Properties()));
+    public static final RegistryObject<Item> MEAT_CLEAVER_GREATAXE = ITEMS.register("meat_cleaver_greataxe", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MEAT_CLEAVER_GREATAXE, new Item.Properties()));
+    public static final RegistryObject<Item> SLAUGHTERER_GREATAXE = ITEMS.register("slaughterer_greataxe", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.SLAUGHTERER_GREATAXE, new Item.Properties()));
+    public static final RegistryObject<Item> HUNTING_BOW = ITEMS.register("hunting_bow", () -> new ItemOriginalBow(ItemOriginalBow.Profile.HUNTING, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> BRAVE_BOW = ITEMS.register("brave_bow", () -> new ItemOriginalBow(ItemOriginalBow.Profile.BRAVE, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MACE = ITEMS.register("mace", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MACE, new Item.Properties()));
+    public static final RegistryObject<Item> DIVINE_PUNISHMENT_MACE = ITEMS.register("divine_punishment_mace", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DIVINE_PUNISHMENT_MACE, new Item.Properties()));
+    public static final RegistryObject<Item> HALBERD = ITEMS.register("halberd", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.HALBERD, new Item.Properties()));
+    public static final RegistryObject<Item> BAHAMUT = ITEMS.register("bahamut", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.BAHAMUT, new Item.Properties()));
+    public static final RegistryObject<Item> BEAST_HUNTER_SAW = ITEMS.register("beast_hunter_saw", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.BEAST_HUNTER_SAW, new Item.Properties()));
+    public static final RegistryObject<Item> BEAST_SLAYING_SAW_SWORD = ITEMS.register("beast_slaying_saw_sword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.BEAST_SLAYING_SAW_SWORD, new Item.Properties()));
+    public static final RegistryObject<Item> SHIELD_GUARD_FORTRESS = ITEMS.register("shield_guard_fortress", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.SHIELD_GUARD_FORTRESS, new Item.Properties()));
+    public static final RegistryObject<Item> GUARDIAN_FORTRESS = ITEMS.register("guardian_fortress", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.GUARDIAN_FORTRESS, new Item.Properties()));
+    public static final RegistryObject<Item> DARK_SWORD = ITEMS.register("dark_sword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DARK_SWORD, new Item.Properties()));
+    public static final RegistryObject<Item> DARK_BLADE = ITEMS.register("dark_blade", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DARK_BLADE, new Item.Properties()));
+    public static final RegistryObject<Item> BROKEN_SWORD = ITEMS.register("broken_sword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.BROKEN_SWORD, new Item.Properties()));
+    public static final RegistryObject<Item> GRUDGE_SWORD = ITEMS.register("grudge_sword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.GRUDGE_SWORD, new Item.Properties()));
+    public static final RegistryObject<Item> WARHAMMER = ITEMS.register("warhammer", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.WARHAMMER, new Item.Properties()));
+    public static final RegistryObject<Item> ABERRANT_WARHAMMER = ITEMS.register("aberrant_warhammer", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.ABERRANT_WARHAMMER, new Item.Properties()));
+    public static final RegistryObject<Item> KNUCKLE_DUSTER = ITEMS.register("knuckle_duster", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.KNUCKLE_DUSTER, new Item.Properties()));
+    public static final RegistryObject<Item> KAISER_GAUNTLET = ITEMS.register("kaiser_gauntlet", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.KAISER_GAUNTLET, new Item.Properties()));
+    public static final RegistryObject<Item> UCHIGATANA = ITEMS.register("uchigatana", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.UCHIGATANA, new Item.Properties()));
+    public static final RegistryObject<Item> KISHIN_BLADE = ITEMS.register("kishin_blade", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.KISHIN_BLADE, new Item.Properties()));
+    public static final RegistryObject<Item> GREAT_IRON_BALL = ITEMS.register("great_iron_ball", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.GREAT_IRON_BALL, new Item.Properties()));
+    public static final RegistryObject<Item> HANS_MACHINE_GUN = ITEMS.register("hans_machine_gun", () -> new ItemOriginalBow(ItemOriginalBow.Profile.HANS_MACHINE_GUN, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> JUDGMENT_SCYTHE = ITEMS.register("judgment_scythe", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.JUDGMENT_SCYTHE, new Item.Properties()));
+    public static final RegistryObject<Item> STORM_RULER = ITEMS.register("storm_ruler", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.STORM_RULER, new Item.Properties()));
+    public static final RegistryObject<Item> DEMON_STAFF = ITEMS.register("demon_staff", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DEMON_STAFF, new Item.Properties()));
+    public static final RegistryObject<Item> MOONLIGHT_GREATSWORD = ITEMS.register("moonlight_greatsword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MOONLIGHT_GREATSWORD, new Item.Properties()));
+    public static final RegistryObject<Item> CORRUPT_JABBERWOCK_SCYTHE = ITEMS.register("corrupt_jabberwock_scythe", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.CORRUPT_JABBERWOCK_SCYTHE, new Item.Properties()));
+    public static final RegistryObject<Item> MAD_BOW_JUBJUB = ITEMS.register("mad_bow_jubjub", () -> new ItemOriginalBow(ItemOriginalBow.Profile.MAD_BOW_JUBJUB, new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> MIRANDA_AXE = ITEMS.register("miranda_axe", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MIRANDA_AXE, new Item.Properties()));
+    public static final RegistryObject<Item> RLYEH_STAFF = ITEMS.register("rlyeh_staff", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.RLYEH_STAFF, new Item.Properties()));
+    public static final RegistryObject<Item> DEEP_SEA_KNIGHTS_ANCHOR = ITEMS.register("deep_sea_knights_anchor", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DEEP_SEA_KNIGHTS_ANCHOR, new Item.Properties()));
+    public static final RegistryObject<Item> LOST_SWORD = ITEMS.register("lost_sword", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.LOST_SWORD, new Item.Properties()));
+    public static final RegistryObject<Item> GLACHID = ITEMS.register("glachid", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.GLACHID, new Item.Properties()));
+    public static final RegistryObject<Item> SLAUGHTERERS_CHAINSAW = ITEMS.register("slaughterers_chainsaw", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.SLAUGHTERERS_CHAINSAW, new Item.Properties()));
+    public static final RegistryObject<Item> MOCK_TURTLE_SOUP_LADLE = ITEMS.register("mock_turtle_soup_ladle", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MOCK_TURTLE_SOUP_LADLE, new Item.Properties()));
+    public static final RegistryObject<Item> DIVINE_ANGEL_DUAL_SWORDS = ITEMS.register("divine_angel_dual_swords", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.DIVINE_ANGEL_DUAL_SWORDS, new Item.Properties()));
+    public static final RegistryObject<Item> HOLY_GUNBLADE = ITEMS.register("holy_gunblade", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.HOLY_GUNBLADE, new Item.Properties()));
+    public static final RegistryObject<Item> MARY_SUES_BRANCH_STAFF = ITEMS.register("mary_sues_branch_staff", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.MARY_SUES_BRANCH_STAFF, new Item.Properties()));
+    public static final RegistryObject<Item> EUNICES_RAPIER = ITEMS.register("eunices_rapier", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.EUNICES_RAPIER, new Item.Properties()));
+    public static final RegistryObject<Item> RAIDENS_DUAL_AXES = ITEMS.register("raidens_dual_axes", () -> new ItemOriginalWeapon(ItemOriginalWeapon.Profile.RAIDENS_DUAL_AXES, new Item.Properties()));
     // =========================================================================================================================================================================
     // 技能书
     // =========================================================================================================================================================================
@@ -702,6 +988,54 @@ public class BlackSouls implements ModInitializer {
                         output.accept(VORPAL_SWORD.get());                 // 沃柏尔之剑
                         output.accept(CLUB.get());                         // 棍棒
                         output.accept(KING_CLUB.get());                    // 王棒
+                        output.accept(MAGIC_BLADE.get());                  // 魔刀
+                        output.accept(DEMON_GOD_BLADE.get());              // 魔神刀
+                        output.accept(MAGICIANS_STAFF.get());              // 魔术师之杖
+                        output.accept(ALL_CREATION_STAFF.get());           // 万象之杖
+                        output.accept(DOUBLE_EDGED_GREATSWORD.get());      // 双刃大剑
+                        output.accept(RAGNAROK.get());                     // 诸神黄昏
+                        output.accept(MEAT_CLEAVER_GREATAXE.get());        // 断肉大斧
+                        output.accept(SLAUGHTERER_GREATAXE.get());         // 虐杀者大斧
+                        output.accept(HUNTING_BOW.get());                 // 猎弓
+                        output.accept(BRAVE_BOW.get());                   // 勇者之弓
+                        output.accept(MACE.get());                        // 锤矛
+                        output.accept(DIVINE_PUNISHMENT_MACE.get());      // 神罚的锤矛
+                        output.accept(HALBERD.get());                     // 斧枪
+                        output.accept(BAHAMUT.get());                     // 巴哈姆特
+                        output.accept(BEAST_HUNTER_SAW.get());            // 猎兽锯
+                        output.accept(BEAST_SLAYING_SAW_SWORD.get());     // 猎杀魔兽之锯剑
+                        output.accept(SHIELD_GUARD_FORTRESS.get());       // 盾卫堡垒
+                        output.accept(GUARDIAN_FORTRESS.get());           // 守护者堡垒
+                        output.accept(DARK_SWORD.get());                  // 黑暗剑
+                        output.accept(DARK_BLADE.get());                  // 黑暗之刃
+                        output.accept(BROKEN_SWORD.get());                // 断剑
+                        output.accept(GRUDGE_SWORD.get());                // 怨恨之剑
+                        output.accept(WARHAMMER.get());                   // 战锤
+                        output.accept(ABERRANT_WARHAMMER.get());          // 异形战锤
+                        output.accept(KNUCKLE_DUSTER.get());              // 指虎
+                        output.accept(KAISER_GAUNTLET.get());             // 凯撒拳套
+                        output.accept(UCHIGATANA.get());                  // 打刀
+                        output.accept(KISHIN_BLADE.get());                // 鬼神刀
+                        output.accept(GREAT_IRON_BALL.get());             // 大铁球
+                        output.accept(HANS_MACHINE_GUN.get());            // 汉斯的机关枪
+                        output.accept(JUDGMENT_SCYTHE.get());             // 审判者大镰
+                        output.accept(STORM_RULER.get());                 // 暴风之律
+                        output.accept(DEMON_STAFF.get());                 // 恶魔之杖
+                        output.accept(MOONLIGHT_GREATSWORD.get());        // 月光大剑
+                        output.accept(CORRUPT_JABBERWOCK_SCYTHE.get());   // 腐镰贾巴沃克
+                        output.accept(MAD_BOW_JUBJUB.get());              // 狂弓贾布加布
+                        output.accept(MIRANDA_AXE.get());                 // 米兰达之斧
+                        output.accept(RLYEH_STAFF.get());                 // 拉莱耶之杖
+                        output.accept(DEEP_SEA_KNIGHTS_ANCHOR.get());     // 深海骑士的锚
+                        output.accept(LOST_SWORD.get());                  // 失落之剑
+                        output.accept(GLACHID.get());                     // 格拉奇德
+                        output.accept(SLAUGHTERERS_CHAINSAW.get());       // 屠宰者的电锯
+                        output.accept(MOCK_TURTLE_SOUP_LADLE.get());      // 假海龟的大汤勺
+                        output.accept(DIVINE_ANGEL_DUAL_SWORDS.get());    // 神天使双剑
+                        output.accept(HOLY_GUNBLADE.get());               // 神圣铳剑
+                        output.accept(MARY_SUES_BRANCH_STAFF.get());      // 玛丽苏的枝杖
+                        output.accept(EUNICES_RAPIER.get());              // 尤妮丝的刺剑
+                        output.accept(RAIDENS_DUAL_AXES.get());           // 莱登的双斧
                     })
                     .build());
 
@@ -721,11 +1055,11 @@ public class BlackSouls implements ModInitializer {
                         output.accept(LEATHER_ARMOR.get());                // 皮甲
                         output.accept(HUNTERS_ATTIRE.get());               // 猎人的装束
                         output.accept(MATCH_GIRL_CLOTHES.get());           // 卖火柴的衣服
-                        // 作业服
+                        output.accept(WORK_CLOTHES.get());                 // 作业服
                         output.accept(GENTLEMAN_COAT.get());               // 绅士外套
                         output.accept(PROSTITUTE_DRESS.get());             // 娼妇之服
                         output.accept(PLATE_ARMOR.get());                  // 板甲
-                        // 深渊之铠
+                        output.accept(ABYSS_ARMOR.get());                  // 深渊之铠
                         output.accept(ARMOR_OF_THE_SUN.get());             // 太阳之铠
                         output.accept(CLERIC_VESTMENT.get());              // 圣职者的装衣
                         output.accept(MAGICIAN_COAT.get());                // 魔术师的外套
@@ -759,18 +1093,19 @@ public class BlackSouls implements ModInitializer {
                         output.accept(SAILOR_SUIT.get());                  // 船员服
                         output.accept(SNAKE_DRESS.get());                  // 毒蛇之服
                         output.accept(DISCIPLINARIAN_ROBE.get());          // 教戒师的礼袍
+                        output.accept(ABYSS_HELMET.get());                 // 深渊之盔
                         output.accept(OMINOUS_CLOTHES.get());              // 不吉的上衣
                         output.accept(BUTETSU_ARMOR.get());                // 武铁之铠
-                        // 黄之布
+                        output.accept(YELLOW_CLOTH.get());                 // 黄之布
                         output.accept(GUARDIAN_ANGEL.get());               // 守护天使
-                        // 剧作家的头巾
-                        // 伪天使的花冠
+                        output.accept(PLAYWRIGHT_HEADSCARF.get());         // 剧作家的头巾
+                        output.accept(FALSE_ANGEL_CROWN.get());            // 伪天使的花冠
                         output.accept(MYSTERY_OF_NIGHT_SKY.get());         // 夜空的神秘
-                        // 冬魔导士的外套
-                        // 冬骑士之铠
-                        // 冬骑士之盔
-                        // 无风之衣
-                        // 奇迹的巫女装束
+                        output.accept(WINTER_MAGE_COAT.get());             // 冬魔导士的外套
+                        output.accept(WINTER_KNIGHT_ARMOR.get());          // 冬骑士之铠
+                        output.accept(WINTER_KNIGHT_HELMET.get());         // 冬骑士之盔
+                        output.accept(WINDLESS_CLOTHES.get());             // 无风之衣
+                        output.accept(MIRACLE_SHRINE_MAIDEN_GARB.get());   // 奇迹的巫女装束
                     })
                     .build());
 
@@ -785,7 +1120,7 @@ public class BlackSouls implements ModInitializer {
                         // ==========================================================================
                         output.accept(RING_FRAGILE.get());                 // 脆弱生命的戒指
                         output.accept(RING_LIFE.get());                    // 生命戒指
-                        // 坚韧者的戒指
+                        output.accept(RING_TENACIOUS.get());              // 坚韧者的戒指
                         output.accept(RING_EVIL_EYE.get());                // 邪眼戒指
                         output.accept(RING_IRON_PROTECTION.get());         // 铁之加护戒指
                         output.accept(RING_FIRE_STONE.get());              // 炎方石戒指
@@ -807,7 +1142,7 @@ public class BlackSouls implements ModInitializer {
                         output.accept(RING_SPELL.get());                   // 咒术戒指
                         output.accept(RING_MASOCHIST.get());               // 受虐戒指
                         output.accept(RING_CAT.get());                     // 柴郡猫戒指
-                        // 叛逆戒指
+                        output.accept(RING_REBELLION.get());              // 叛逆戒指
                         output.accept(RING_TERROR.get());                  // 恐怖戒指
                         output.accept(RING_IRON_MAIDEN.get());             // 铁处女戒指
                         output.accept(RING_KNIGHT.get());                  // 骑士戒指
@@ -816,54 +1151,119 @@ public class BlackSouls implements ModInitializer {
                         output.accept(RING_VOID.get());                    // 空虚戒指
                         output.accept(RING_DRAGON_GUARD.get());            // 龙之守护戒指
                         output.accept(RING_MIDNIGHT_CROWN.get());          // 宵暗的指冠
-                        // 奇迹戒指
-                        // 杀人小丑戒指
-                        // 黑山羊戒指
+                        output.accept(RING_MIRACLE.get());                // 奇迹戒指
+                        output.accept(RING_MURDER_CLOWN.get());           // 杀人小丑戒指
+                        output.accept(RING_BLACK_GOAT.get());             // 黑山羊戒指
                         output.accept(RING_DEATH.get());                   // 死神戒指
-                        // 理发师戒指
-                        // 虚饰戒指
-                        // 苹果戒指
-                        // 伦蒂尼恩的戒指
-                        // 南瓜骑士戒指
-                        // 狙击手戒指
-                        // 深者戒指
-                        // 白鸦戒指
-                        // 暗沉木纹戒指
-                        // 托托的戒指
-                        // 四叶草戒指
-                        // 傀儡戒指
-                        // 无谋勇者戒指
-                        // 银行家戒指
-                        // 天之戒指
-                        // 擦靴人的戒指
+                        output.accept(RING_BARBER.get());                 // 理发师戒指
+                        output.accept(RING_VANITY.get());                 // 虚饰戒指
+                        output.accept(RING_APPLE.get());                  // 苹果戒指
+                        output.accept(RING_LUNDINIAN.get());              // 伦蒂尼恩的戒指
+                        output.accept(RING_PUMPKIN_KNIGHT.get());         // 南瓜骑士戒指
+                        output.accept(RING_SNIPER.get());                 // 狙击手戒指
+                        output.accept(RING_DEEP_ONE.get());               // 深者戒指
+                        output.accept(RING_WHITE_RAVEN.get());            // 白鸦戒指
+                        output.accept(RING_DULL_WOOD_GRAIN.get());        // 暗沉木纹戒指
+                        output.accept(RING_TOTO.get());                   // 托托的戒指
+                        output.accept(RING_FOUR_LEAF_CLOVER.get());       // 四叶草戒指
+                        output.accept(RING_PUPPET.get()); // 傀儡戒指
+                        output.accept(RING_RECKLESS_HERO.get());          // 无谋勇者戒指
+                        output.accept(RING_BANKER.get());                 // 银行家戒指
+                        output.accept(RING_HEAVEN.get());                 // 天之戒指
+                        output.accept(RING_BOOTBLACK.get());              // 擦靴人的戒指
                         output.accept(RING_LIEF.get());                    // 莉耶芙的戒指
-                        // 屠夫戒指
-                        // 娼妇戒指
-                        // 退魔戒指
+                        output.accept(RING_BUTCHER.get());                // 屠夫戒指
+                        output.accept(RING_PROSTITUTE.get());             // 娼妇戒指
+                        output.accept(RING_EXORCISM.get());               // 退魔戒指
                         output.accept(RING_ABYSS.get());                   // 深渊戒指
-                        // 斗士戒指
+                        output.accept(RING_FIGHTER.get());                // 斗士戒指
                         output.accept(RING_BLACK_RABBIT.get());            // 黑兔戒指
-                        // 巨魔戒指
-                        // 蚊之戒指
-                        // 红泪石戒指
-                        // 伊迪斯的戒指
-                        // 海象的戒指
-                        // 狱灭戒指
-                        // 红心骑士戒指
-                        // 黑桃骑士戒指
-                        // 草花骑士戒指
+                        output.accept(RING_TROLL.get());                  // 巨魔戒指
+                        output.accept(RING_MOSQUITO.get());               // 蚊之戒指
+                        output.accept(RING_RED_TEARSTONE.get());          // 红泪石戒指
+                        output.accept(RING_EDITH.get()); // 伊迪斯的戒指
+                        output.accept(RING_WALRUS.get());                 // 海象的戒指
+                        output.accept(RING_HELL_DESTRUCTION.get());       // 狱灭戒指
+                        output.accept(RING_HEART_KNIGHT.get());           // 红心骑士戒指
+                        output.accept(RING_SPADE_KNIGHT.get());           // 黑桃骑士戒指
+                        output.accept(RING_CLUB_KNIGHT.get());            // 草花骑士戒指
                         output.accept(RING_WHITE_RABBIT.get());            // 白兔戒指
                         output.accept(RING_GOD_FISH.get());                // 神鱼戒指
-                        // 罪恶戒指
-                        // 星辰戒指
+                        output.accept(RING_SIN.get());                    // 罪恶戒指
+                        output.accept(RING_STAR.get());                   // 星辰戒指
                         output.accept(RING_BLACKBEARD.get());              // 黑胡子戒指
-                        // 普利凯特的戒指
-                        // 食人魔戒指
-                        // 蜜蜂戒指
-                        // 狂乱王的戒指
-                        // 韦陀天戒指
-                        // 我的奋斗戒指
-                        // 奸淫戒指
+                        output.accept(RING_PRICKETT.get()); // 普利凯特的戒指
+                        output.accept(RING_OGRE.get());                   // 食人魔戒指
+                        output.accept(RING_BEE.get());                    // 蜜蜂戒指
+                        output.accept(RING_FRENZIED_KING.get());          // 狂乱王的戒指
+                        output.accept(RING_IDATEN.get());                 // 韦陀天戒指
+                        output.accept(RING_MY_STRUGGLE.get());            // 我的奋斗戒指
+                        output.accept(RING_ADULTERY.get());               // 奸淫戒指
+                        output.accept(RING_LIFE_PLUS_1.get()); // 生命戒指＋1
+                        output.accept(RING_LIFE_PLUS_2.get()); // 生命戒指＋2
+                        output.accept(RING_LIFE_PLUS_3.get()); // 生命戒指＋3
+                        output.accept(RING_TENACIOUS_PLUS_1.get()); // 坚韧者的戒指＋1
+                        output.accept(RING_TENACIOUS_PLUS_2.get()); // 坚韧者的戒指＋2
+                        output.accept(RING_TENACIOUS_PLUS_3.get()); // 坚韧者的戒指＋3
+                        output.accept(RING_PUYO_PLUS_1.get()); // 噗哟噗哟＋1
+                        output.accept(RING_PUYO_PLUS_2.get()); // 噗哟噗哟＋2
+                        output.accept(RING_PUYO_PLUS_3.get()); // 噗哟噗哟＋3
+                        output.accept(RING_HUNYA_PLUS_1.get()); // 呼扭呼扭＋1
+                        output.accept(RING_HUNYA_PLUS_2.get()); // 呼扭呼扭＋2
+                        output.accept(RING_HUNYA_PLUS_3.get()); // 呼扭呼扭＋3
+                        output.accept(RING_VOID_PLUS_1.get()); // 空虚戒指＋1
+                        output.accept(RING_VOID_PLUS_2.get()); // 空虚戒指＋2
+                        output.accept(RING_VOID_PLUS_3.get()); // 空虚戒指＋3
+                        output.accept(RING_EVIL_EYE_PLUS_1.get()); // 邪眼戒指＋1
+                        output.accept(RING_EVIL_EYE_PLUS_2.get()); // 邪眼戒指＋2
+                        output.accept(RING_EVIL_EYE_PLUS_3.get()); // 邪眼戒指＋3
+                        output.accept(RING_GODDESS_PLUS_1.get()); // 女神的戒指＋1
+                        output.accept(RING_GODDESS_PLUS_2.get()); // 女神的戒指＋2
+                        output.accept(RING_GODDESS_PLUS_3.get()); // 女神的戒指＋3
+                        output.accept(RING_IRON_PROTECTION_PLUS_1.get()); // 铁之加护戒指＋1
+                        output.accept(RING_IRON_PROTECTION_PLUS_2.get()); // 铁之加护戒指＋2
+                        output.accept(RING_IRON_PROTECTION_PLUS_3.get()); // 铁之加护戒指＋3
+                        output.accept(RING_MAGIC_STONE_PLUS_1.get()); // 魔法方石戒指＋1
+                        output.accept(RING_MAGIC_STONE_PLUS_2.get()); // 魔法方石戒指＋2
+                        output.accept(RING_MAGIC_STONE_PLUS_3.get()); // 魔法方石戒指＋3
+                        output.accept(RING_SNIPER_PLUS_1.get()); // 狙击手戒指＋1
+                        output.accept(RING_SNIPER_PLUS_2.get()); // 狙击手戒指＋2
+                        output.accept(RING_SNIPER_PLUS_3.get()); // 狙击手戒指＋3
+                        output.accept(RING_WASP_PLUS_1.get()); // 黄蜂戒指＋1
+                        output.accept(RING_WASP_PLUS_2.get()); // 黄蜂戒指＋2
+                        output.accept(RING_WASP_PLUS_3.get()); // 黄蜂戒指＋3
+                        output.accept(RING_BLADES_PLUS_1.get()); // 刃之戒指＋1
+                        output.accept(RING_BLADES_PLUS_2.get()); // 刃之戒指＋2
+                        output.accept(RING_BLADES_PLUS_3.get()); // 刃之戒指＋3
+                        output.accept(RING_GUARD_PLUS_1.get()); // 守护戒指＋1
+                        output.accept(RING_GUARD_PLUS_2.get()); // 守护戒指＋2
+                        output.accept(RING_GUARD_PLUS_3.get()); // 守护戒指＋3
+                        output.accept(RING_WIND_GOD_PLUS_1.get()); // 风神戒指＋1
+                        output.accept(RING_WIND_GOD_PLUS_2.get()); // 风神戒指＋2
+                        output.accept(RING_WIND_GOD_PLUS_3.get()); // 风神戒指＋3
+                        output.accept(RING_SPELL_PLUS_1.get()); // 咒术戒指＋1
+                        output.accept(RING_SPELL_PLUS_2.get()); // 咒术戒指＋2
+                        output.accept(RING_SPELL_PLUS_3.get()); // 咒术戒指＋3
+                        output.accept(RING_LUNDINIAN_PLUS_1.get()); // 伦蒂尼恩的戒指＋1
+                        output.accept(RING_LUNDINIAN_PLUS_2.get()); // 伦蒂尼恩的戒指＋2
+                        output.accept(RING_LUNDINIAN_PLUS_3.get()); // 伦蒂尼恩的戒指＋3
+                        output.accept(RING_CUT_DOWN.get()); // 削落戒指
+                        output.accept(RING_GHOUL.get()); // 食尸鬼戒指
+                        output.accept(RING_ALMIGHTY.get()); // 全能戒指
+                        output.accept(RING_SIN_PLUS_1.get()); // 罪恶戒指+1
+                        output.accept(RING_SIN_PLUS_2.get()); // 罪恶戒指+2
+                        output.accept(RING_SIN_PLUS_3.get()); // 罪恶戒指+3
+                        output.accept(RING_UNICORN.get()); // 独角兽戒指
+                        output.accept(RING_LION.get()); // 狮子戒指
+                        output.accept(RING_TIGER_FOX.get()); // 虎狐戒指
+                        output.accept(RING_ICE_STONE.get()); // 冰方石戒指
+                        output.accept(RING_OLD_KING.get()); // 古王戒指
+                        output.accept(RING_POLAR_BEAR.get()); // 白熊戒指
+                        output.accept(RING_DEFENSE_KING.get()); // 防王戒指
+                        output.accept(RING_BREAK_RESISTANCE.get()); // 破耐戒指
+                        output.accept(RING_COUNTERATTACK.get()); // 逆袭戒指
+                        output.accept(RING_HOLY_FOREST.get()); // 圣森戒指
+                        output.accept(RING_MOLASSES.get()); // 糖蜜戒指
                     })
                     .build());
 
@@ -897,7 +1297,7 @@ public class BlackSouls implements ModInitializer {
                         output.accept(RABBIT_WATCH.get());                 // 兔子的怀表
                         output.accept(INVISIBLE_PEPPER.get());             // 看不见的胡椒
                         output.accept(ABANDONED_TRASH.get());              // 废弃垃圾
-                        // 魔石
+                        output.accept(MAGIC_STONE.get());                  // 魔石
                         output.accept(MAIDENSFRAGRANCE.get());             // 少女之香
                         output.accept(FAIRY_SCALE_POWDER.get());           // 妖精的鳞粉
                         output.accept(MYSTERIOUS_SHARD.get());             // 神秘的碎片
@@ -905,8 +1305,8 @@ public class BlackSouls implements ModInitializer {
                         output.accept(UPGRADE_LARGE_SHARD.get());          // 强化石大碎片
                         output.accept(UPGRADE_CHUNK.get());                // 强化石块
                         output.accept(UPGRADE_SLAB.get());                 // 强化石圆盘
-                        // 火焰壶
-                        // 屎块
+                        output.accept(FIRE_BOMB.get());                    // 火焰壶
+                        output.accept(DUNG_PIE.get());                     // 屎块
                         output.accept(CHARCOAL_PINE_RESIN.get());          // 炭松脂
                         output.accept(GOLD_PINE_RESIN.get());              // 黄金松脂
                         output.accept(DARK_PINE_RESIN.get());              // 暗松脂
@@ -922,19 +1322,19 @@ public class BlackSouls implements ModInitializer {
                         output.accept(SOUL_CRESTFALLEN_KNIGHT.get());      // 灰心的骑士的灵魂
                         output.accept(SOUL_CRESTFALLEN_KNIGHT_LARGE.get());// 灰心的骑士的大块灵魂
                         output.accept(ORANGE_MARMALADE.get());             // 橘子果酱
-                        // 万能钥匙
+                        output.accept(MASTER_KEY.get());                   // 万能钥匙
                         output.accept(BLACKWELL_BLOOD_VIAL.get());         // 布莱克威尔的输血药
                         output.accept(CANDY.get());                        // 糖果
-                        // 油壶
+                        output.accept(OIL_URN.get());                      // 油壶
                         output.accept(THROWING_KNIFE.get());               // 投掷小刀
-                        // 不死者杀手菇
+                        output.accept(UNDEAD_KILLER_MUSHROOM.get());       // 不死者杀手菇
                         output.accept(PURE_WATER.get());                   // 水
-                        // 精力剂
+                        output.accept(STAMINA_TONIC.get());                // 精力剂
                         output.accept(SNAKE_BONE_RETURN.get());            // 归还蛇骨
                         output.accept(MUDDY_FISH.get());                   // 浑浊之鱼
                         output.accept(WHITE_STICKY_THING.get());           // 又白又黏的那啥
                         output.accept(IRON_SCRAP_SNACK.get());             // 铁渣点心
-                        // 妖精之羽
+                        output.accept(FAIRY_FEATHER.get());                // 妖精之羽
                         output.accept(GOLDENMEAD.get());                   // 黄金的蜂蜜酒
                         output.accept(CARPENTER_NAIL.get());               // 大工的钉子
                         output.accept(PRESCRIPTION_MEDICINE.get());        // 处方药
@@ -943,13 +1343,13 @@ public class BlackSouls implements ModInitializer {
                         output.accept(GOAT_MEAT.get());                    // 山羊的肉
                         output.accept(PREGNANT_CAKE_MEAT.get());           // 孕妇蛋糕之肉
                         output.accept(BLACK_ASH.get());                    // 黑之灰
-                        // 染血的钥匙
-                        // 喝了我吧
-                        // 吃了我吧
-                        // 兔之键
-                        // 黄金之卵
-                        // 列车票
-                        // 通行证
+                        output.accept(BLOODSTAINED_KEY.get());             // 染血的钥匙
+                        output.accept(DRINK_ME.get());                     // 喝了我吧
+                        output.accept(EAT_ME.get());                       // 吃了我吧
+                        output.accept(RABBIT_KEY.get());                   // 兔之键
+                        output.accept(GOLDEN_EGG.get());                   // 黄金之卵
+                        output.accept(TRAIN_TICKET.get());                 // 列车票
+                        output.accept(ENTRY_PASS.get());                   // 通行证
                         output.accept(QUEEN_EGG_TART.get());               // 女王的蛋挞
                         output.accept(CANDLE_EMBER.get());                 // 蜡烛的余烬
                         output.accept(ROASTED_CHEESE.get());               // 烤起司
@@ -957,33 +1357,33 @@ public class BlackSouls implements ModInitializer {
                         output.accept(SOUL_BLACK_DEFILED.get());           // 污秽的黑之魂
                         output.accept(DREAM_SOUL.get());                   // 梦之魂
                         output.accept(SNAKE_GOD_BLOOD.get());              // 蛇神的血
-                        // 爱丽丝
+                        output.accept(ALICE_ITEM.get());                   // 爱丽丝
                         output.accept(BILLS_BENTO.get());                  // 比尔的便当
                         output.accept(SOUL_OUTSIDER.get());                // 外来者之魂
                         output.accept(SOUL_HERO.get());                    // 英雄的灵魂
                         output.accept(SOUL_GREAT_HERO.get());              // 伟大英雄的灵魂
                         output.accept(MATCH_MEDICINE.get());               // 火柴药
-                        // 疯狂的齿轮
-                        // 噩梦提灯
+                        output.accept(MAD_GEAR.get());                     // 疯狂的齿轮
+                        output.accept(NIGHTMARE_LANTERN.get());            // 噩梦提灯
                         output.accept(CHICKEN.get());                      // 鸡肉
                         output.accept(CHRISTMAS_CHICKEN.get());            // 圣诞鸡肉
                         output.accept(MYSTERIOUS_MEAT.get());              // 来路不明的肉
-                        // 色情魔的那玩意
+                        output.accept(SATYRS_THING.get());                 // 色情魔的那玩意
                         output.accept(MERMAIDSONG.get());                  // 人鱼的歌声
-                        // 古王的骨粉
-                        // 松鼠的毛
+                        output.accept(ANCIENT_KINGS_BONE_DUST.get());      // 古王的骨粉
+                        output.accept(SQUIRREL_FUR.get());                 // 松鼠的毛
                         output.accept(ICE_PINE_RESIN.get());               // 冰松脂
                         output.accept(SCALPEL.get());                      // 手术刀
                         output.accept(STAR_WATER.get());                   // 星水
-                        // 脏液
-                        // 青鸟的羽毛
-                        // 叮当仙子的鳞粉
-                        // 威加盘
-                        // 洛德的万年钢笔
+                        output.accept(FILTHY_LIQUID.get());                // 脏液
+                        output.accept(BLUEBIRD_FEATHER.get());             // 青鸟的羽毛
+                        output.accept(TINKER_BELLS_SCALE_POWDER.get());    // 叮当仙子的鳞粉
+                        output.accept(OUIJA_BOARD.get());                  // 威加盘
+                        output.accept(ROLDS_FOUNTAIN_PEN.get());           // 洛德的万年钢笔
                         output.accept(CURSING_FLOWER.get());               // 咒骂之花
-                        // 冷谷的气息
+                        output.accept(COLD_VALLEY_BREATH.get());           // 冷谷的气息
                         output.accept(HELANRITHWINE.get());                // 海兰里斯酒
-                        // 死灵之书
+                        output.accept(NECRONOMICON.get());                 // 死灵之书
                         // ==========================================================================
                         // 童话书系列(共32本)
                         // ==========================================================================

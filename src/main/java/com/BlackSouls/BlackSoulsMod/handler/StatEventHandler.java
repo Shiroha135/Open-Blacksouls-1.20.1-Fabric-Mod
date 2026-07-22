@@ -7,6 +7,7 @@ import com.BlackSouls.BlackSoulsMod.BlackSouls;
 import com.google.common.collect.HashMultimap;
 import com.BlackSouls.BlackSoulsMod.entity.EntityThrownBlade;
 import com.BlackSouls.BlackSoulsMod.entity.InstantDeathImmuneEntity;
+import com.BlackSouls.BlackSoulsMod.item.rings.ItemOriginalRing;
 import com.BlackSouls.BlackSoulsMod.network.NetworkHandler;
 import com.BlackSouls.BlackSoulsMod.network.packets.*;
 import com.BlackSouls.BlackSoulsMod.util.SkillUtils;
@@ -61,10 +62,13 @@ public class StatEventHandler {
     private static final String TAG_FIRST_JOIN_BLACK_ASH = "bs2_first_join_black_ash";
     private static final String TAG_FIRST_JOIN_DEV_MODE_ITEMS = "bs2_first_join_dev_mode_items";
     private static final String TAG_DAGGER_EXTRA_HIT = "bs2_dagger_extra_hit";
+    private static final String TAG_RING_EXTRA_HIT = "bs2_ring_extra_hit";
+    private static final String TAG_RING_COMBAT_UNTIL = "bs2_ring_combat_until";
     private static final String TAG_PRECOMPUTED_SKILL_DAMAGE = "bs2_precomputed_skill_damage";
     private static final String TAG_SURE_HIT_SKILL = "bs2_sure_hit_skill";
     private static final String TAG_SKILL_INSTANT_DEATH_RATE = "bs2_skill_instant_death_rate";
     private static final String TAG_SPEAR_COUNTER = "bs2_spear_counter";
+    private static final String TAG_PUPPET_RANGED_COOLDOWN = "bs2_puppet_ranged_cooldown";
     private static final UUID CHRONO_WATCH_SLOT_UUID = UUID.fromString("a7eecdcf-c4a0-4d4d-8831-fc8f7c80adf1");
 
     private static final double CAP_HP = BSPlayerStats.HARD_CAP_HP;
@@ -121,6 +125,17 @@ public class StatEventHandler {
 
         private int count(Item item) {
             return cache.getOrDefault(item, 0);
+        }
+
+        private int count(com.BlackSouls.BlackSoulsMod.item.rings.ItemOriginalRing.Profile profile) {
+            int total = 0;
+            for (Map.Entry<Item, Integer> entry : cache.entrySet()) {
+                if (entry.getKey() instanceof com.BlackSouls.BlackSoulsMod.item.rings.ItemOriginalRing ring
+                        && ring.getProfile() == profile) {
+                    total += entry.getValue();
+                }
+            }
+            return total;
         }
 
         private boolean has(Item item) {
@@ -350,6 +365,34 @@ public class StatEventHandler {
         ).orElse(0);
     }
 
+    public static int getOriginalRingCount(LivingEntity entity,
+                                            com.BlackSouls.BlackSoulsMod.item.rings.ItemOriginalRing.Profile profile) {
+        return entity == null || profile == null ? 0 : new BaubleCounter(entity).count(profile);
+    }
+
+    public static double getItemRecoveryMultiplier(LivingEntity entity) {
+        return Math.pow(2.0D, getBaubleCount(entity, BlackSouls.RING_TOTO.get()))
+                * Math.pow(0.5D, getBaubleCount(entity, BlackSouls.RING_RED_TEARSTONE.get()))
+                * Math.pow(0.8D, getOriginalRingCount(entity, ItemOriginalRing.Profile.CUT_DOWN));
+    }
+
+    public static double getConsumableRecoveryMultiplier(LivingEntity entity) {
+        return getItemRecoveryMultiplier(entity)
+                * Math.pow(2.0D, getBaubleCount(entity, BlackSouls.RING_MIRACLE.get()));
+    }
+
+    public static double getPercentageDamageMultiplier(LivingEntity entity) {
+        return Math.pow(2.0D, getBaubleCount(entity, BlackSouls.RING_MIRACLE.get()))
+                * Math.pow(0.8D, getOriginalRingCount(entity, ItemOriginalRing.Profile.CUT_DOWN));
+    }
+
+    private static double getGuardEffectMultiplier(LivingEntity entity) {
+        return Math.pow(1.5D, getBaubleCount(entity, BlackSouls.RING_TENACIOUS.get()))
+                * Math.pow(2.0D, getOriginalRingCount(entity, ItemOriginalRing.Profile.TENACIOUS_PLUS_1))
+                * Math.pow(2.5D, getOriginalRingCount(entity, ItemOriginalRing.Profile.TENACIOUS_PLUS_2))
+                * Math.pow(3.0D, getOriginalRingCount(entity, ItemOriginalRing.Profile.TENACIOUS_PLUS_3));
+    }
+
     private static boolean hasRegisteredEffect(LivingEntity entity, RegistryObject<net.minecraft.world.effect.MobEffect> effect) {
         return effect != null && effect.isPresent() && entity.hasEffect(effect.get());
     }
@@ -525,16 +568,24 @@ public class StatEventHandler {
             return targetStats != null ? targetStats.magicDefense : 0.0D;
         }
         if (com.BlackSouls.BlackSoulsMod.util.BSMobStatManager.hasManagedStats(target)) {
-            return com.BlackSouls.BlackSoulsMod.util.DifficultyManager.scaleManagedStat(
+            double magicDefense = com.BlackSouls.BlackSoulsMod.util.DifficultyManager.scaleManagedStat(
                     target.level(),
                     com.BlackSouls.BlackSoulsMod.util.BSMobStatManager.getStats(target).magicDefense * getMagicDefenseShiftMultiplier(target)
             );
+            if (BlackSouls.BUFF_FROSTBITE.isPresent() && target.hasEffect(BlackSouls.BUFF_FROSTBITE.get())) {
+                magicDefense *= 0.80D;
+            }
+            return magicDefense;
         }
         return 0.0D;
     }
 
     private static boolean isVictimImmuneToInstantDeath(LivingEntity victim) {
         return getBaubleCount(victim, BlackSouls.RING_RESURRECTOR.get()) > 0
+                || (victim instanceof Player player
+                && player.getMainHandItem().getItem() == BlackSouls.HOLY_GUNBLADE.get()
+                && player.getMainHandItem().hasTag()
+                && player.getMainHandItem().getTag().getInt("bs2_upgrade_level") >= 5)
                 || victim instanceof InstantDeathImmuneEntity;
     }
 
@@ -614,13 +665,172 @@ public class StatEventHandler {
         }
     }
 
+    public static void performOriginalWeaponExtraHit(ServerPlayer player, LivingEntity target, double attackMultiplier) {
+        performOriginalWeaponExtraHit(player, target, attackMultiplier, 2.0D);
+    }
+
+    public static CompoundTag getPlayerPersistentData(Player player) {
+        return com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
+    }
+
+    public static void performOriginalWeaponExtraHit(ServerPlayer player, LivingEntity target, double attackMultiplier, double defenseMultiplier) {
+        if (target == null || target.isRemoved() || !target.isAlive()) return;
+        BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
+        if (stats == null) return;
+
+        double rawDamage = stats.attack * attackMultiplier - resolveVictimDirectDefense(target) * defenseMultiplier;
+        rawDamage = Math.max(1.0D, rawDamage);
+        rawDamage *= com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.getBestMultiplier(
+                target,
+                buildPlayerAttackAttributes(player, stats)
+        );
+        rawDamage *= 0.8D + Math.random() * 0.4D;
+        float finalDamage = rollSkillCrit(player, (float) rawDamage);
+
+        CompoundTag data = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
+        data.putBoolean(TAG_DAGGER_EXTRA_HIT, true);
+        target.invulnerableTime = 0;
+        try {
+            if (!target.hurt(player.damageSources().playerAttack(player), finalDamage)) {
+                data.remove("bs2_is_crit");
+            }
+        } finally {
+            data.remove(TAG_DAGGER_EXTRA_HIT);
+        }
+    }
+
+    public static void performHolyGunbladeGunfire(ServerPlayer player, LivingEntity primaryTarget, int ammoMode) {
+        if (primaryTarget == null || primaryTarget.isRemoved() || !primaryTarget.isAlive()) return;
+        BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
+        if (stats == null) return;
+        List<LivingEntity> targets = ammoMode == 3
+                ? player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(16.0D),
+                target -> target != player && target.isAlive() && !target.isSpectator())
+                : List.of(primaryTarget);
+        if (targets.isEmpty()) targets = List.of(primaryTarget);
+        int animationId = ammoMode == 3 ? 488 : ammoMode == 2 ? 489 : 246;
+        for (LivingEntity target : targets) {
+            NetworkHandler.sendToAllAround(new PacketPlayAnim(animationId, target.getX(), target.getY() + target.getBbHeight() / 2.0F, target.getZ()), target);
+        }
+        if (ammoMode == 3) {
+            player.level().playSound(null, player.blockPosition(), BlackSouls.KEY_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            for (int hit = 0; hit < 7; hit++) {
+                int delay = 5 + hit * 2;
+                boolean firstHit = hit == 0;
+                List<LivingEntity> volleyTargets = targets;
+                player.serverLevel().getServer().tell(new net.minecraft.server.TickTask(player.serverLevel().getServer().getTickCount() + delay, () -> {
+                    player.level().playSound(null, player.blockPosition(), BlackSouls.GUN1_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.5F);
+                    for (LivingEntity target : volleyTargets) {
+                        hitGunbladeShot(player, target, stats, 1.0D, 0.5D, 0.20D);
+                        if (firstHit) target.addEffect(new MobEffectInstance(BlackSouls.BUFF_DEFENSELESS.get(), 400, 0));
+                    }
+                }));
+            }
+        } else if (ammoMode == 2) {
+            player.level().playSound(null, player.blockPosition(), BlackSouls.GUN1_EVENT.get(), SoundSource.PLAYERS, 1.0F, 0.7F);
+            player.level().playSound(null, player.blockPosition(), BlackSouls.SWITCH2_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            hitGunbladeShot(player, primaryTarget, stats, 8.0D, 0.5D, 0.50D);
+            primaryTarget.addEffect(new MobEffectInstance(BlackSouls.BUFF_DEFENSELESS.get(), 400, 1));
+        } else {
+            player.level().playSound(null, player.blockPosition(), BlackSouls.KEY_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.level().playSound(null, player.blockPosition(), BlackSouls.SNIPER_RIFLE_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            hitGunbladeShot(player, primaryTarget, stats, 5.0D, 0.5D, 0.20D);
+            primaryTarget.addEffect(new MobEffectInstance(BlackSouls.BUFF_DEFENSELESS.get(), 400, 0));
+        }
+    }
+
+    private static void hitGunbladeShot(ServerPlayer player, LivingEntity target, BSPlayerStats stats,
+                                        double attackMultiplier, double defenseMultiplier, double variance) {
+        if (target == null || target.isRemoved() || !target.isAlive()) return;
+        double rawDamage = stats.attack * attackMultiplier - getRpgPhysicalDefense(target) * defenseMultiplier;
+        rawDamage *= (1.0D - variance) + Math.random() * variance * 2.0D;
+        hurtWithSkillDamage(player, target, rollSkillCrit(player, (float) Math.max(1.0D, rawDamage)), true, 0.0D);
+    }
+
+    public static void performMarySueSweep(ServerPlayer player, LivingEntity primaryTarget) {
+        BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
+        if (stats == null) return;
+        removeBeneficialEffects(primaryTarget);
+        for (LivingEntity target : player.level().getEntitiesOfClass(
+                LivingEntity.class,
+                player.getBoundingBox().inflate(16.0D),
+                target -> target != player && target != primaryTarget && target.isAlive() && !target.isSpectator()
+        )) {
+            removeBeneficialEffects(target);
+            double rawDamage = stats.attack * 2.0D - getRpgPhysicalDefense(target) * 2.0D;
+            rawDamage *= 0.8D + Math.random() * 0.4D;
+            hurtWithSkillDamage(player, target, rollSkillCrit(player, (float) Math.max(1.0D, rawDamage)), true, 0.0D);
+        }
+    }
+
+    private static void removeBeneficialEffects(LivingEntity target) {
+        for (MobEffectInstance effect : new ArrayList<>(target.getActiveEffects())) {
+            if (effect.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.BENEFICIAL) {
+                target.removeEffect(effect.getEffect());
+            }
+        }
+    }
+
+    public static void performMindEyeCounter(ServerPlayer player, LivingEntity target) {
+        if (target == null || target.isRemoved() || !target.isAlive()) return;
+        BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
+        if (stats == null) return;
+        com.BlackSouls.BlackSoulsMod.util.skill.SkillEuniceRapierArt.playRapierEffects(player, target);
+        double rawDamage = stats.attack * 4.0D - getRpgPhysicalDefense(target) * 2.0D;
+        rawDamage *= 0.8D + Math.random() * 0.4D;
+        hurtWithSkillDamage(player, target, rollSkillCrit(player, (float) Math.max(1.0D, rawDamage)), true, 0.0D);
+    }
+
+    public static void performIronBallSweep(ServerPlayer player, LivingEntity primaryTarget) {
+        BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
+        if (stats == null) return;
+        for (LivingEntity target : player.level().getEntitiesOfClass(
+                LivingEntity.class,
+                player.getBoundingBox().inflate(8.0D),
+                target -> target != player && target != primaryTarget && target.isAlive() && !target.isSpectator()
+        )) {
+            double rawDamage = stats.attack * 4.0D - resolveVictimDirectDefense(target) * 2.0D;
+            rawDamage = Math.max(1.0D, rawDamage);
+            rawDamage *= com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.getBestMultiplier(
+                    target,
+                    buildPlayerAttackAttributes(player, stats)
+            );
+            rawDamage *= 0.8D + Math.random() * 0.4D;
+            float finalDamage = rollSkillCrit(player, (float) rawDamage);
+            CompoundTag data = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
+            data.putBoolean(TAG_DAGGER_EXTRA_HIT, true);
+            target.invulnerableTime = 0;
+            try {
+                if (target.hurt(player.damageSources().playerAttack(player), finalDamage)) {
+                    applyPlayerOnHitStatusEffects(player, target);
+                } else {
+                    data.remove("bs2_is_crit");
+                }
+            } finally {
+                data.remove(TAG_DAGGER_EXTRA_HIT);
+            }
+        }
+    }
+
     public static double getWeaponCounterRate(Player player) {
         if (player == null) return 0.0D;
+        if (BlackSouls.BUFF_HASSO.isPresent() && player.hasEffect(BlackSouls.BUFF_HASSO.get())) return 100.0D;
+        if (BlackSouls.BUFF_COUNTER_STANCE.isPresent() && player.hasEffect(BlackSouls.BUFF_COUNTER_STANCE.get())) return 100.0D;
+        double rate = getBaubleCount(player, BlackSouls.RING_FIGHTER.get()) * 10.0D
+                + getBaubleCount(player, BlackSouls.RING_SIN.get()) * 50.0D
+                + getOriginalRingCount(player, ItemOriginalRing.Profile.SIN_PLUS_1) * 55.0D
+                + getOriginalRingCount(player, ItemOriginalRing.Profile.SIN_PLUS_2) * 60.0D
+                + getOriginalRingCount(player, ItemOriginalRing.Profile.SIN_PLUS_3) * 70.0D
+                + getOriginalRingCount(player, ItemOriginalRing.Profile.COUNTERATTACK) * 100.0D;
         ItemStack mainHand = player.getMainHandItem();
-        if (mainHand.isEmpty()) return 0.0D;
-        if (mainHand.getItem() == BlackSouls.GUNGNIR.get()) return 100.0D;
-        if (mainHand.getItem() == BlackSouls.BROAD_SPEAR.get()) return 50.0D;
-        return 0.0D;
+        if (mainHand.isEmpty()) return Math.min(100.0D, rate);
+        if (mainHand.getItem() == BlackSouls.GUNGNIR.get()) rate += 100.0D;
+        if (mainHand.getItem() == BlackSouls.BROAD_SPEAR.get()) rate += 50.0D;
+        if (mainHand.getItem() == BlackSouls.MIRANDA_AXE.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(5, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            rate += level >= 5 ? 40.0D : 30.0D;
+        }
+        return Math.min(100.0D, rate);
     }
 
     private static boolean tryTriggerSpearCounter(LivingAttackEvent event, Player victim, DamageSource source) {
@@ -666,9 +876,25 @@ public class StatEventHandler {
         CompoundTag data = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
         data.putBoolean(TAG_SPEAR_COUNTER, true);
         player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        com.BlackSouls.BlackSoulsMod.item.weapon.ItemBroadSpear.playAttackEffects(player, target);
+        boolean hasso = BlackSouls.BUFF_HASSO.isPresent() && player.hasEffect(BlackSouls.BUFF_HASSO.get());
+        if (hasso) {
+            NetworkHandler.sendToAllAround(new PacketPlayAnim(580, target.getX(), target.getY() + target.getBbHeight() / 2.0F, target.getZ()), target);
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlackSouls.SWORD5_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlackSouls.SWORD4_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.serverLevel().getServer().tell(new net.minecraft.server.TickTask(1, () -> {
+                target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlackSouls.BLOOD_SPLATTER_EVENT.get(), SoundSource.PLAYERS, 1.0F, 0.65F);
+                target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlackSouls.ABSORB1_EVENT.get(), SoundSource.PLAYERS, 1.0F, 0.8F);
+                target.level().playSound(null, target.getX(), target.getY(), target.getZ(), BlackSouls.DARKNESS7_EVENT.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            }));
+        } else if (player.getMainHandItem().getItem() == BlackSouls.HALBERD.get()
+                || player.getMainHandItem().getItem() == BlackSouls.BAHAMUT.get()
+                || player.getMainHandItem().getItem() == BlackSouls.MIRANDA_AXE.get()) {
+            ((com.BlackSouls.BlackSoulsMod.item.weapon.ItemOriginalWeapon) player.getMainHandItem().getItem()).playAttackEffects(player, target);
+        } else {
+            com.BlackSouls.BlackSoulsMod.item.weapon.ItemBroadSpear.playAttackEffects(player, target);
+        }
         try {
-            hurtWithSkillDamage(player, target, finalDamage, false, 0.0D);
+            hurtWithSkillDamage(player, target, finalDamage, hasso, 0.0D);
         } finally {
             data.remove(TAG_SPEAR_COUNTER);
         }
@@ -677,6 +903,9 @@ public class StatEventHandler {
     public static void onLivingAttack(LivingAttackEvent event) {
         if (event.getEntity() instanceof Player player) {
             DamageSource source = event.getSource();
+            if (source.getEntity() instanceof LivingEntity opponent && opponent != player) {
+                activateBattleStartRings(player);
+            }
 
             if (EntityHellPrince.isOpeningComboDamage(source)) {
                 return;
@@ -695,6 +924,41 @@ public class StatEventHandler {
                 return;
             }
 
+            if (getBaubleCount(player, BlackSouls.WINDLESS_CLOTHES.get()) > 0
+                    && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)
+                    && !source.is(DamageTypes.MAGIC)
+                    && !source.is(DamageTypes.INDIRECT_MAGIC)) {
+                event.setCanceled(true);
+                if (!player.level().isClientSide()) {
+                    ((ServerLevel) player.level()).sendParticles(
+                            ParticleTypes.CLOUD,
+                            player.getX(), player.getY() + 1.0D, player.getZ(),
+                            3, 0.2D, 0.2D, 0.2D, 0.05D
+                    );
+                    player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                            SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.0F, 2.0F);
+                }
+                return;
+            }
+
+            if (player instanceof ServerPlayer serverPlayer
+                    && BlackSouls.BUFF_MIND_EYE.isPresent()
+                    && player.hasEffect(BlackSouls.BUFF_MIND_EYE.get())
+                    && source.getEntity() instanceof LivingEntity attacker
+                    && attacker != player) {
+                event.setCanceled(true);
+                performMindEyeCounter(serverPlayer, attacker);
+                return;
+            }
+
+            if (player.getMainHandItem().getItem() == BlackSouls.RLYEH_STAFF.get()
+                    && (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)
+                    || source.is(DamageTypes.INDIRECT_MAGIC))
+                    && player.getRandom().nextDouble() < 0.30D) {
+                event.setCanceled(true);
+                return;
+            }
+
             if (tryTriggerSpearCounter(event, player, source)) {
                 return;
             }
@@ -705,7 +969,13 @@ public class StatEventHandler {
                 boolean spearAttack = !mainHand.isEmpty()
                         && (mainHand.getItem() == BlackSouls.BROAD_SPEAR.get()
                         || mainHand.getItem() == BlackSouls.GUNGNIR.get());
-                if (spearAttack && (source.is(DamageTypes.PLAYER_ATTACK)
+                boolean stormRulerAttack = !mainHand.isEmpty()
+                        && mainHand.getItem() == BlackSouls.STORM_RULER.get();
+                boolean mirandaAttack = !mainHand.isEmpty()
+                        && mainHand.getItem() == BlackSouls.MIRANDA_AXE.get();
+                boolean marySueAttack = !mainHand.isEmpty()
+                        && mainHand.getItem() == BlackSouls.MARY_SUES_BRANCH_STAFF.get();
+                if ((spearAttack || stormRulerAttack || mirandaAttack || marySueAttack) && (source.is(DamageTypes.PLAYER_ATTACK)
                         || attackerData.getBoolean(TAG_PRECOMPUTED_SKILL_DAMAGE))) {
                     return;
                 }
@@ -808,6 +1078,43 @@ public class StatEventHandler {
 
         LivingEntity victim = event.getEntity();
 
+        if (victim instanceof Player player
+                && event.getSource().getEntity() instanceof LivingEntity opponent
+                && opponent != player) {
+            activateBattleStartRings(player);
+        }
+
+        if (event.getSource().getEntity() instanceof Player attacker) {
+            if (attacker != victim) {
+                activateBattleStartRings(attacker);
+            }
+            CompoundTag attackerData = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(attacker);
+            Item heldItem = attacker.getMainHandItem().getItem();
+            boolean inaccurateWeapon = heldItem == BlackSouls.MEAT_CLEAVER_GREATAXE.get()
+                    || heldItem == BlackSouls.WARHAMMER.get()
+                    || heldItem == BlackSouls.ABERRANT_WARHAMMER.get();
+            boolean aimed = BlackSouls.BUFF_AIM.isPresent() && attacker.hasEffect(BlackSouls.BUFF_AIM.get());
+            double missChance = getBaubleCount(attacker, BlackSouls.RING_TROLL.get()) * 0.50D
+                    - getBaubleCount(attacker, BlackSouls.RING_SNIPER.get()) * 0.30D
+                    - getBaubleCount(attacker, BlackSouls.RING_SIN.get()) * 0.50D
+                    - getOriginalRingCount(attacker, ItemOriginalRing.Profile.SNIPER_PLUS_1) * 0.40D
+                    - getOriginalRingCount(attacker, ItemOriginalRing.Profile.SNIPER_PLUS_2) * 0.50D
+                    - getOriginalRingCount(attacker, ItemOriginalRing.Profile.SNIPER_PLUS_3) * 0.60D
+                    - getOriginalRingCount(attacker, ItemOriginalRing.Profile.SIN_PLUS_1) * 0.55D
+                    - getOriginalRingCount(attacker, ItemOriginalRing.Profile.SIN_PLUS_2) * 0.60D
+                    - getOriginalRingCount(attacker, ItemOriginalRing.Profile.SIN_PLUS_3) * 0.70D
+                    - (BlackSouls.BUFF_PLAYWRIGHT.isPresent() && attacker.hasEffect(BlackSouls.BUFF_PLAYWRIGHT.get()) ? 1.0D : 0.0D);
+            if (inaccurateWeapon && !aimed) {
+                missChance += 0.30D;
+            }
+            if (attacker != victim
+                    && !attackerData.getBoolean(TAG_SURE_HIT_SKILL)
+                    && attacker.getRandom().nextDouble() < Math.min(1.0D, Math.max(0.0D, missChance))) {
+                event.setCanceled(true);
+                return;
+            }
+        }
+
         if (EntityHellPrince.isOpeningComboDamage(event.getSource())) {
             return;
         }
@@ -816,10 +1123,36 @@ public class StatEventHandler {
             event.setAmount(event.getAmount() * 0.5F);
         }
         if (BlackSouls.BUFF_DAGGER_GUARD.isPresent() && victim.hasEffect(BlackSouls.BUFF_DAGGER_GUARD.get())) {
-            event.setAmount(event.getAmount() * 0.5F);
+            event.setAmount((float) (event.getAmount() * 0.5D
+                    / getGuardEffectMultiplier(victim)));
+        } else if (victim instanceof Player player && player.isBlocking()) {
+            event.setAmount((float) (event.getAmount()
+                    / getGuardEffectMultiplier(victim)));
+        }
+
+        if (victim instanceof Player player
+                && event.getSource().getEntity() instanceof LivingEntity magicAttacker
+                && magicAttacker != victim
+                && (event.getSource().is(DamageTypes.MAGIC) || event.getSource().is(DamageTypes.INDIRECT_MAGIC))) {
+            int reflectCount = getOriginalRingCount(player, ItemOriginalRing.Profile.MOLASSES);
+            int winterMageCoatCount = getBaubleCount(player, BlackSouls.WINTER_MAGE_COAT.get());
+            double reflectChance = 1.0D
+                    - Math.pow(0.90D, reflectCount)
+                    * Math.pow(0.85D, winterMageCoatCount);
+            if (reflectChance > 0.0D && player.getRandom().nextDouble() < reflectChance) {
+                event.setCanceled(true);
+                magicAttacker.hurt(player.damageSources().magic(), event.getAmount());
+                return;
+            }
         }
 
         applyManagedMobAttackOverride(event);
+
+        if (BlackSouls.BUFF_COUNTER_STANCE.isPresent()
+                && victim.hasEffect(BlackSouls.BUFF_COUNTER_STANCE.get())
+                && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_ARMOR)) {
+            event.setAmount(event.getAmount() * 0.5F);
+        }
 
         boolean skipUniversalDefense = false;
 
@@ -832,6 +1165,13 @@ public class StatEventHandler {
 
             if (fromThrownBlade || daggerExtraHit || precomputedSkillDamage) {
                 skipUniversalDefense = true;
+            } else if (event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.AbstractArrow
+                    && attacker.getMainHandItem().getItem() instanceof com.BlackSouls.BlackSoulsMod.item.weapon.ItemOriginalBow bow) {
+                event.setAmount((float) computePlayerBowDamage(attacker, victim, statsFor(attacker), bow));
+                skipUniversalDefense = true;
+                if (attacker instanceof ServerPlayer serverPlayer) {
+                    bow.onProjectileHit(serverPlayer, victim, attacker.getMainHandItem());
+                }
             } else if (event.getSource().is(DamageTypes.INDIRECT_MAGIC)) {
                 skipUniversalDefense = true;
             } else if (event.getSource().is(DamageTypes.PLAYER_ATTACK)) {
@@ -840,8 +1180,19 @@ public class StatEventHandler {
                 handlePlayerAttackVariance(attacker, event);
             }
 
-            if (!fromThrownBlade && !daggerExtraHit) {
+            applyConditionalWeaponDamageBonus(attacker, victim, event);
+
+            if (!fromThrownBlade && !daggerExtraHit && attacker != victim) {
                 applyPlayerOnHitStatusEffects(attacker, victim);
+            }
+            double criticalEvasionChance = Math.min(1.0D,
+                    (getBaubleCount(victim, BlackSouls.WINTER_KNIGHT_ARMOR.get())
+                            + getBaubleCount(victim, BlackSouls.WINTER_KNIGHT_HELMET.get())) * 0.50D);
+            if (attackerData.getBoolean("bs2_is_crit")
+                    && criticalEvasionChance > 0.0D
+                    && victim.getRandom().nextDouble() < criticalEvasionChance) {
+                event.setAmount(event.getAmount() / 3.0F);
+                attackerData.remove("bs2_is_crit");
             }
         }
 
@@ -853,7 +1204,27 @@ public class StatEventHandler {
             MobEffectInstance defenseless = victim.getEffect(BlackSouls.BUFF_DEFENSELESS.get());
             event.setAmount(event.getAmount() * (defenseless != null && defenseless.getAmplifier() > 0 ? 3.0F : 2.0F));
         }
+        if (BlackSouls.BUFF_FRAGILE.isPresent() && victim.hasEffect(BlackSouls.BUFF_FRAGILE.get())) {
+            event.setAmount(event.getAmount() * 1.5F);
+        }
 
+    }
+
+    private static void applyConditionalWeaponDamageBonus(Player attacker, LivingEntity victim, LivingHurtEvent event) {
+        Item item = attacker.getMainHandItem().getItem();
+        boolean cleaverAxe = item == BlackSouls.MEAT_CLEAVER_GREATAXE.get()
+                || item == BlackSouls.SLAUGHTERER_GREATAXE.get();
+        boolean ragnarokRoute = item == BlackSouls.DOUBLE_EDGED_GREATSWORD.get()
+                || item == BlackSouls.RAGNAROK.get();
+        if (cleaverAxe && BlackSouls.BUFF_BLEEDING.isPresent() && victim.hasEffect(BlackSouls.BUFF_BLEEDING.get())) {
+            event.setAmount(event.getAmount() * 2.0F);
+        } else if (ragnarokRoute && BlackSouls.BUFF_STUN.isPresent() && victim.hasEffect(BlackSouls.BUFF_STUN.get())) {
+            event.setAmount(event.getAmount() * 2.0F);
+        } else if (item == BlackSouls.EUNICES_RAPIER.get()
+                && BlackSouls.BUFF_EXPOSED_WEAKNESS.isPresent()
+                && victim.hasEffect(BlackSouls.BUFF_EXPOSED_WEAKNESS.get())) {
+            event.setAmount(event.getAmount() * 1.5F);
+        }
     }
 
     private static void applyManagedMobAttackOverride(LivingHurtEvent event) {
@@ -884,7 +1255,31 @@ public class StatEventHandler {
         Item mainHandItem = attacker.getMainHandItem().getItem();
         boolean isDagger = mainHandItem == BlackSouls.THIEFS_DAGGER.get()
                 || mainHandItem == BlackSouls.GREAT_THIEFS_DAGGER.get();
-        double rawDamage = stats.attack * (isDagger ? 3.0D : 4.0D) - resolveVictimDirectDefense(victim) * 2.0D;
+        boolean isFortress = mainHandItem == BlackSouls.SHIELD_GUARD_FORTRESS.get()
+                || mainHandItem == BlackSouls.GUARDIAN_FORTRESS.get();
+        double rawDamage;
+        if (mainHandItem == BlackSouls.HANS_MACHINE_GUN.get()) {
+            rawDamage = stats.attack * 2.0D - resolveVictimDirectDefense(victim);
+        } else if (mainHandItem == BlackSouls.CORRUPT_JABBERWOCK_SCYTHE.get()) {
+            rawDamage = 10.0D * (0.8D + Math.random() * 0.4D)
+                    + victim.getMaxHealth() * 0.01D * getPercentageDamageMultiplier(victim);
+        } else if (mainHandItem == BlackSouls.MAD_BOW_JUBJUB.get()) {
+            rawDamage = stats.attack * 3.0D - resolveVictimDirectDefense(victim) * 2.0D;
+        } else if (mainHandItem == BlackSouls.LOST_SWORD.get()) {
+            rawDamage = stats.magicAttack * 4.0D - getRpgMagicDefense(victim) * 2.0D;
+        } else if (mainHandItem == BlackSouls.GLACHID.get()) {
+            rawDamage = stats.attack * 4.0D;
+        } else if (mainHandItem == BlackSouls.DIVINE_ANGEL_DUAL_SWORDS.get()) {
+            rawDamage = stats.attack * 3.0D - resolveVictimDirectDefense(victim) * 2.0D;
+        } else if (mainHandItem == BlackSouls.MARY_SUES_BRANCH_STAFF.get()) {
+            rawDamage = stats.attack * 2.0D - resolveVictimDirectDefense(victim) * 2.0D;
+        } else if (mainHandItem == BlackSouls.RAIDENS_DUAL_AXES.get()) {
+            rawDamage = attacker.getHealth() * 0.1D - resolveVictimDirectDefense(victim) * 2.0D;
+        } else {
+            rawDamage = stats.attack * (isDagger ? 3.0D : 4.0D)
+                    + (isFortress ? stats.defense * 2.0D : 0.0D)
+                    - resolveVictimDirectDefense(victim) * 2.0D;
+        }
         boolean isWeapon = mainHandItem instanceof net.minecraft.world.item.TieredItem
                 || mainHandItem instanceof net.minecraft.world.item.ProjectileWeaponItem;
 
@@ -896,15 +1291,38 @@ public class StatEventHandler {
             rawDamage = Math.max(1.0D, rawDamage) * vanillaChargeMultiplier;
         }
 
-        List<String> attackAttrs = buildPlayerAttackAttributes(attacker, stats);
-        rawDamage *= com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.getBestMultiplier(victim, attackAttrs);
-        rawDamage *= (0.8D + Math.random() * 0.4D);
+        if (mainHandItem != BlackSouls.CORRUPT_JABBERWOCK_SCYTHE.get()
+                && mainHandItem != BlackSouls.GLACHID.get()) {
+            List<String> attackAttrs = buildPlayerAttackAttributes(attacker, stats);
+            rawDamage *= com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.getBestMultiplier(victim, attackAttrs);
+            rawDamage *= 0.8D + Math.random() * 0.4D;
+        } else if (mainHandItem == BlackSouls.GLACHID.get()) {
+            rawDamage *= 0.8D + Math.random() * 0.4D;
+        }
 
         if (com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(attacker).getBoolean("bs2_melee_crit")) {
             rawDamage *= 3.0D;
             com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(attacker).remove("bs2_melee_crit");
         }
         return rawDamage;
+    }
+
+    private static BSPlayerStats statsFor(Player player) {
+        return BSPlayerStats.get(player).orElse(null);
+    }
+
+    private static double computePlayerBowDamage(Player attacker, LivingEntity victim, BSPlayerStats stats,
+                                                 com.BlackSouls.BlackSoulsMod.item.weapon.ItemOriginalBow bow) {
+        if (stats == null) return 1.0D;
+        double rawDamage = stats.attack * bow.getAttackMultiplier()
+                - resolveVictimDirectDefense(victim) * bow.getDefenseMultiplier();
+        rawDamage = Math.max(1.0D, rawDamage);
+        rawDamage *= com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.getBestMultiplier(
+                victim,
+                buildPlayerAttackAttributes(attacker, stats)
+        );
+        rawDamage *= 0.8D + Math.random() * 0.4D;
+        return rollSkillCrit(attacker, (float) rawDamage);
     }
 
     private static double resolveVictimDirectDefense(LivingEntity victim) {
@@ -924,6 +1342,14 @@ public class StatEventHandler {
         if (!currentWeapon.isEmpty() && (currentWeapon.getItem() == BlackSouls.BRAVE_SWORD_VORPAL.get()
                 || currentWeapon.getItem() == BlackSouls.VORPAL_SWORD.get())) {
             attackAttrs.add(com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.JABBERWOCK_KILLER);
+        }
+        if (!currentWeapon.isEmpty() && (currentWeapon.getItem() == BlackSouls.BEAST_HUNTER_SAW.get()
+                || currentWeapon.getItem() == BlackSouls.BEAST_SLAYING_SAW_SWORD.get())) {
+            attackAttrs.add(com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.BEAST_KILLER);
+        }
+        if (!currentWeapon.isEmpty() && (currentWeapon.getItem() == BlackSouls.DARK_SWORD.get()
+                || currentWeapon.getItem() == BlackSouls.DARK_BLADE.get())) {
+            attackAttrs.add(com.BlackSouls.BlackSoulsMod.util.BSAttributeManager.DARK);
         }
         return attackAttrs;
     }
@@ -948,12 +1374,111 @@ public class StatEventHandler {
         if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BANDERSNATCH_SWORD.get()) finalStunRate += 30.0;
         if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.CLUB.get()) finalStunRate += 25.0;
         if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.KING_CLUB.get()) finalStunRate += 60.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.MAGIC_BLADE.get()
+                || mainHand.getItem() == BlackSouls.DEMON_GOD_BLADE.get())) finalStunRate += 20.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.MEAT_CLEAVER_GREATAXE.get()
+                || mainHand.getItem() == BlackSouls.SLAUGHTERER_GREATAXE.get())) finalStunRate += 30.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DOUBLE_EDGED_GREATSWORD.get()) finalStunRate += 30.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.RAGNAROK.get()) finalStunRate += 40.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.MACE.get()
+                || mainHand.getItem() == BlackSouls.DIVINE_PUNISHMENT_MACE.get())) finalStunRate += 30.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.HALBERD.get()) finalStunRate += 25.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BAHAMUT.get()) finalStunRate += 45.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BEAST_HUNTER_SAW.get()) finalStunRate += 10.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BEAST_SLAYING_SAW_SWORD.get()) finalStunRate += 30.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.SHIELD_GUARD_FORTRESS.get()
+                || mainHand.getItem() == BlackSouls.GUARDIAN_FORTRESS.get())) finalStunRate += 15.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.DARK_SWORD.get()
+                || mainHand.getItem() == BlackSouls.DARK_BLADE.get())) finalStunRate += 20.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.BROKEN_SWORD.get()
+                || mainHand.getItem() == BlackSouls.GRUDGE_SWORD.get())) finalStunRate += 5.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.WARHAMMER.get()
+                || mainHand.getItem() == BlackSouls.ABERRANT_WARHAMMER.get())) finalStunRate += 50.0;
+        if (!mainHand.isEmpty() && (mainHand.getItem() == BlackSouls.KNUCKLE_DUSTER.get()
+                || mainHand.getItem() == BlackSouls.KAISER_GAUNTLET.get())) finalStunRate += 5.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.UCHIGATANA.get()) finalStunRate += 20.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.KISHIN_BLADE.get()) finalStunRate += 25.0;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.GREAT_IRON_BALL.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(5, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            finalStunRate += 10.0D + level * 10.0D;
+        }
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.JUDGMENT_SCYTHE.get()) finalStunRate += 6.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.STORM_RULER.get()) finalStunRate += 10.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MOONLIGHT_GREATSWORD.get()) finalStunRate += 5.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DEEP_SEA_KNIGHTS_ANCHOR.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(5, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            finalStunRate += level >= 5 ? 80.0D : 60.0D;
+        }
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.LOST_SWORD.get()) finalStunRate += 20.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.GLACHID.get()) finalStunRate += 15.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.SLAUGHTERERS_CHAINSAW.get()) finalStunRate += 5.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MOCK_TURTLE_SOUP_LADLE.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(5, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            finalStunRate += level >= 5 ? 5.0D : 3.0D;
+        }
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DIVINE_ANGEL_DUAL_SWORDS.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(5, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            finalStunRate += level >= 5 ? 5.0D : 3.0D;
+        }
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.RAIDENS_DUAL_AXES.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(5, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            finalStunRate += level >= 5 ? 40.0D : 30.0D;
+        }
 
         if (finalStunRate > 0 && Math.random() * 100.0 < finalStunRate && BlackSouls.BUFF_STUN.isPresent()) {
             victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(BlackSouls.BUFF_STUN.get(), 40, 0));
         }
         if (stats.fearRate > 0 && Math.random() * 100.0 < stats.fearRate && BlackSouls.BUFF_FEAR.isPresent()) {
             victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(BlackSouls.BUFF_FEAR.get(), 100, 0));
+        }
+        double bleedRate = 0.0D;
+        if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MEAT_CLEAVER_GREATAXE.get()) {
+            int level = mainHand.hasTag() ? Math.max(0, Math.min(9, mainHand.getTag().getInt("bs2_upgrade_level"))) : 0;
+            bleedRate = 30.0D + level * 5.0D;
+        } else if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.SLAUGHTERER_GREATAXE.get()) {
+            bleedRate = 100.0D;
+        }
+        if (bleedRate > 0.0D && Math.random() * 100.0D < bleedRate && BlackSouls.BUFF_BLEEDING.isPresent()) {
+            victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(BlackSouls.BUFF_BLEEDING.get(), 600, 0));
+        }
+        int appleRingCount = getBaubleCount(attacker, BlackSouls.RING_APPLE.get());
+        if (appleRingCount > 0
+                && Math.random() * 100.0D < Math.min(100.0D, appleRingCount * 50.0D)
+                && BlackSouls.BUFF_SLEEP.isPresent()) {
+            victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_SLEEP.get(), 600 + victim.getRandom().nextInt(401), 0));
+        }
+        int bankerRingCount = getBaubleCount(attacker, BlackSouls.RING_BANKER.get());
+        if (bankerRingCount > 0 && BlackSouls.BUFF_OILY.isPresent()) {
+            victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_OILY.get(), 600 + victim.getRandom().nextInt(201), 0));
+        }
+        int mosquitoRingCount = getBaubleCount(attacker, BlackSouls.RING_MOSQUITO.get());
+        double mosquitoRate = Math.min(100.0D, mosquitoRingCount * 30.0D);
+        if (mosquitoRate > 0.0D) {
+            if (BlackSouls.BUFF_POISON.isPresent() && Math.random() * 100.0D < mosquitoRate) {
+                victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_POISON.get(), 2000, 0));
+            }
+            if (BlackSouls.BUFF_SEVERE_POISON.isPresent() && Math.random() * 100.0D < mosquitoRate) {
+                victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_SEVERE_POISON.get(), 2000, 0));
+            }
+            if (BlackSouls.BUFF_BLEEDING.isPresent() && Math.random() * 100.0D < mosquitoRate) {
+                victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_BLEEDING.get(), 600, 0));
+            }
+        }
+        int ghoulCount = getOriginalRingCount(attacker, ItemOriginalRing.Profile.GHOUL);
+        if (ghoulCount > 0 && BlackSouls.BUFF_WEAKNESS.isPresent()) {
+            victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_WEAKNESS.get(), 600, 0));
+        }
+        int unicornCount = getOriginalRingCount(attacker, ItemOriginalRing.Profile.UNICORN);
+        if (unicornCount > 0
+                && Math.random() < 1.0D - Math.pow(0.50D, unicornCount)
+                && BlackSouls.BUFF_FROSTBITE.isPresent()) {
+            victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_FROSTBITE.get(), 800, 0));
+        }
+        int lionCount = getOriginalRingCount(attacker, ItemOriginalRing.Profile.LION);
+        if (lionCount > 0
+                && Math.random() < 1.0D - Math.pow(0.50D, lionCount)
+                && BlackSouls.BUFF_LACERATION.isPresent()) {
+            victim.addEffect(new MobEffectInstance(BlackSouls.BUFF_LACERATION.get(), 800, 0));
         }
     }
 
@@ -1090,6 +1615,13 @@ public class StatEventHandler {
         Player player = event.getEntity();
         if (player == null) return;
 
+        if (player.getMainHandItem().getItem() == BlackSouls.RAIDENS_DUAL_AXES.get()) {
+            event.setResult(Event.Result.DENY);
+            event.setDamageModifier(1.0F);
+            com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player).remove("bs2_melee_crit");
+            return;
+        }
+
         BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
         double currentCritRate = stats != null ? stats.critRate : 5.0;
 
@@ -1123,7 +1655,7 @@ public class StatEventHandler {
 
             if (entity.tickCount % 20 == 0) {
                 float maxHp = entity.getMaxHealth();
-                float burnDmg = maxHp * 0.05F;
+                float burnDmg = (float) (maxHp * 0.05F * getPercentageDamageMultiplier(entity));
 
                 entity.hurt(entity.damageSources().magic(), burnDmg);
                 entity.setSecondsOnFire(1);
@@ -1253,9 +1785,133 @@ public class StatEventHandler {
                 stats.magicDefense += magicStoneCount * 50.0;
             }
 
+            int murderClownCount = counts.count(BlackSouls.RING_MURDER_CLOWN.get());
+            if (murderClownCount > 0) {
+                stats.attack += murderClownCount * 200.0D;
+                stats.magicAttack += murderClownCount * 200.0D;
+                stats.physicalDamageRate *= Math.pow(2.0D, murderClownCount);
+                stats.magicDamageRate *= Math.pow(2.0D, murderClownCount);
+            }
+
+            int blackGoatCount = counts.count(BlackSouls.RING_BLACK_GOAT.get());
+            if (blackGoatCount > 0) {
+                stats.hp += blackGoatCount * 5000.0D;
+                stats.attack += blackGoatCount * 500.0D;
+                stats.defense += blackGoatCount * 500.0D;
+                stats.magicAttack += blackGoatCount * 500.0D;
+                stats.magicDefense += blackGoatCount * 500.0D;
+                stats.speed += blackGoatCount * 500.0D;
+                stats.luck += blackGoatCount * 500.0D;
+                double multiplier = Math.pow(1.20D, blackGoatCount);
+                stats.hp *= multiplier;
+                stats.attack *= multiplier;
+                stats.defense *= multiplier;
+                stats.magicAttack *= multiplier;
+                stats.magicDefense *= multiplier;
+                stats.speed *= multiplier;
+                stats.luck *= multiplier;
+                stats.maxMp = 0.0D;
+                stats.mp = 0.0D;
+            }
+
+            int vanityCount = counts.count(BlackSouls.RING_VANITY.get());
+            if (vanityCount > 0) {
+                stats.hp *= Math.pow(2.0D, vanityCount);
+                stats.maxMp *= Math.pow(2.0D, vanityCount);
+                stats.defense *= Math.pow(0.5D, vanityCount);
+                stats.magicDefense *= Math.pow(0.5D, vanityCount);
+            }
+
+            int lundinianCount = counts.count(BlackSouls.RING_LUNDINIAN.get());
+            if (lundinianCount > 0) {
+                double multiplier = Math.pow(1.05D, lundinianCount);
+                stats.hp *= multiplier;
+                stats.maxMp *= multiplier;
+                stats.attack *= multiplier;
+                stats.defense *= multiplier;
+                stats.magicAttack *= multiplier;
+                stats.magicDefense *= multiplier;
+                stats.speed *= multiplier;
+                stats.luck *= multiplier;
+                stats.evasion -= lundinianCount * 5.0D;
+            }
+
+            stats.mpRegenRate += counts.count(BlackSouls.RING_DEEP_ONE.get()) * 0.10D;
+            stats.speed += counts.count(BlackSouls.RING_WHITE_RAVEN.get()) * 100.0D;
+            stats.luck += counts.count(BlackSouls.RING_FOUR_LEAF_CLOVER.get()) * 200.0D;
+
+            int recklessHeroCount = counts.count(BlackSouls.RING_RECKLESS_HERO.get());
+            if (recklessHeroCount > 0) {
+                stats.critRate += recklessHeroCount * 60.0D;
+                stats.defense *= Math.pow(0.01D, recklessHeroCount);
+                stats.magicDefense *= Math.pow(0.01D, recklessHeroCount);
+            }
+            stats.speed *= Math.pow(1.15D, counts.count(BlackSouls.RING_BOOTBLACK.get()));
+            stats.extraActionRate += counts.count(BlackSouls.RING_PROSTITUTE.get()) * 0.10D;
+
+            int trollCount = counts.count(BlackSouls.RING_TROLL.get());
+            if (trollCount > 0) {
+                stats.attack *= Math.pow(1.50D, trollCount);
+                stats.critRate -= trollCount * 50.0D;
+            }
+
+            int redTearstoneCount = counts.count(BlackSouls.RING_RED_TEARSTONE.get());
+            if (redTearstoneCount > 0) {
+                stats.attack *= Math.pow(1.20D, redTearstoneCount);
+                stats.magicAttack *= Math.pow(1.20D, redTearstoneCount);
+            }
+
+            int walrusCount = counts.count(BlackSouls.RING_WALRUS.get());
+            if (walrusCount > 0) {
+                stats.hp *= Math.pow(0.50D, walrusCount);
+                stats.hpRegenRate += walrusCount * 0.50D;
+            }
+
+            int hellDestructionCount = counts.count(BlackSouls.RING_HELL_DESTRUCTION.get());
+            if (hellDestructionCount > 0) {
+                stats.attack *= Math.pow(1.50D, hellDestructionCount);
+                stats.speed *= Math.pow(0.50D, hellDestructionCount);
+            }
+
+            int heartKnightCount = counts.count(BlackSouls.RING_HEART_KNIGHT.get());
+            stats.hpRegenRate += heartKnightCount * 0.10D;
+            stats.mpRegenRate += heartKnightCount * 0.10D;
+            stats.speed *= Math.pow(1.20D, counts.count(BlackSouls.RING_SPADE_KNIGHT.get()));
+            stats.defense *= Math.pow(1.10D, counts.count(BlackSouls.RING_CLUB_KNIGHT.get()));
+
+            int sinCount = counts.count(BlackSouls.RING_SIN.get());
+            if (sinCount > 0) {
+                double multiplier = Math.pow(0.70D, sinCount);
+                stats.hp *= multiplier;
+                stats.maxMp *= multiplier;
+                stats.attack *= multiplier;
+                stats.defense *= multiplier;
+                stats.magicAttack *= multiplier;
+                stats.magicDefense *= multiplier;
+                stats.speed *= multiplier;
+                stats.luck *= multiplier;
+                stats.critRate += sinCount * 50.0D;
+                stats.evasion += sinCount * 50.0D;
+            }
+
+            int starCount = counts.count(BlackSouls.RING_STAR.get());
+            if (starCount > 0) {
+                stats.attack *= Math.pow(2.0D, starCount);
+                stats.magicAttack = 0.0D;
+            }
+
+            int ogreCount = counts.count(BlackSouls.RING_OGRE.get());
+            if (ogreCount > 0) {
+                stats.defense *= Math.pow(1.50D, ogreCount);
+                stats.evasion -= ogreCount * 50.0D;
+            }
+            stats.speed *= Math.pow(1.50D, counts.count(BlackSouls.RING_IDATEN.get()));
+            stats.attack *= Math.pow(0.01D, counts.count(BlackSouls.RING_ADULTERY.get()));
+
             stats.evasion += counts.count(BlackSouls.RING_LIEF.get()) * 20.0;
             stats.evasion += counts.count(BlackSouls.RING_VOID.get()) * 10.0;
             stats.evasion -= counts.count(BlackSouls.RING_DEATH.get()) * 50.0;
+            applyExpandedOriginalRingStats(counts, stats);
 
             if (counts.count(BlackSouls.NOBLE_CLOTHES.get()) > 0) {
                 stats.evasion += 5.0; stats.magicDefense *= 1.05; stats.speed *= 0.97;
@@ -1327,6 +1983,45 @@ public class StatEventHandler {
             }
             if (counts.count(BlackSouls.BUTETSU_ARMOR.get()) > 0) {
                 stats.critRate += 15.0; stats.defense *= 1.15; stats.speed *= 0.90;
+            }
+            int workClothesCount = counts.count(BlackSouls.WORK_CLOTHES.get());
+            stats.evasion += workClothesCount * 5.0D;
+
+            int abyssArmorCount = counts.count(BlackSouls.ABYSS_ARMOR.get());
+            stats.defense *= Math.pow(1.10D, abyssArmorCount);
+            stats.speed *= Math.pow(0.90D, abyssArmorCount);
+
+            int abyssHelmetCount = counts.count(BlackSouls.ABYSS_HELMET.get());
+            stats.defense *= Math.pow(1.08D, abyssHelmetCount);
+            stats.speed *= Math.pow(0.94D, abyssHelmetCount);
+
+            stats.speed *= Math.pow(2.0D, counts.count(BlackSouls.YELLOW_CLOTH.get()));
+            stats.speed += counts.count(BlackSouls.PLAYWRIGHT_HEADSCARF.get()) * 2.0D;
+
+            int falseAngelCrownCount = counts.count(BlackSouls.FALSE_ANGEL_CROWN.get());
+            if (falseAngelCrownCount > 0) {
+                stats.hp *= Math.pow(1.30D, falseAngelCrownCount);
+                stats.speed += falseAngelCrownCount * 500.0D;
+                stats.speed *= Math.pow(1.50D, falseAngelCrownCount);
+            }
+
+            int winterMageCoatCount = counts.count(BlackSouls.WINTER_MAGE_COAT.get());
+            stats.magicDefense *= Math.pow(1.10D, winterMageCoatCount);
+            stats.speed *= Math.pow(0.95D, winterMageCoatCount);
+
+            int winterKnightArmorCount = counts.count(BlackSouls.WINTER_KNIGHT_ARMOR.get());
+            stats.defense *= Math.pow(1.15D, winterKnightArmorCount);
+            stats.speed *= Math.pow(0.90D, winterKnightArmorCount);
+
+            int winterKnightHelmetCount = counts.count(BlackSouls.WINTER_KNIGHT_HELMET.get());
+            stats.defense *= Math.pow(1.08D, winterKnightHelmetCount);
+            stats.speed *= Math.pow(0.94D, winterKnightHelmetCount);
+
+            int miracleGarbCount = counts.count(BlackSouls.MIRACLE_SHRINE_MAIDEN_GARB.get());
+            if (miracleGarbCount > 0) {
+                stats.magicAttack *= Math.pow(1.50D, miracleGarbCount);
+                stats.magicDefense *= Math.pow(1.50D, miracleGarbCount);
+                stats.maxMp *= Math.pow(0.01D, miracleGarbCount);
             }
             if (counts.hasChronoClock()) {
                 stats.extraActionRate += 1.0;
@@ -1542,12 +2237,369 @@ public class StatEventHandler {
             if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.KING_CLUB.get()) {
                 stats.attack += 150.0D;
             }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MAGIC_BLADE.get()) {
+                double[] attackByLevel = {50.0D, 65.0D, 75.0D, 85.0D, 94.0D, 102.0D, 114.0D, 127.0D, 144.0D, 160.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(9, upgradeLevel))];
+                stats.hp *= 0.8D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DEMON_GOD_BLADE.get()) {
+                stats.attack += 190.0D;
+                stats.hp *= 0.9D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MAGICIANS_STAFF.get()) {
+                double[] attackByLevel = {2.0D, 4.0D, 7.0D, 9.0D, 11.0D, 12.0D, 15.0D, 15.0D, 17.0D, 19.0D};
+                double[] magicByLevel = {10.0D, 15.0D, 20.0D, 28.0D, 35.0D, 42.0D, 49.0D, 56.0D, 66.0D, 77.0D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.magicAttack += magicByLevel[level];
+                stats.mpCostRate *= 0.5D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.ALL_CREATION_STAFF.get()) {
+                stats.attack += 21.0D;
+                stats.magicAttack += 100.0D;
+                stats.mpCostRate = 0.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MEAT_CLEAVER_GREATAXE.get()) {
+                double[] attackByLevel = {40.0D, 50.0D, 69.0D, 78.0D, 85.0D, 93.0D, 100.0D, 115.0D, 128.0D, 135.0D};
+                double[] speedByLevel = {-10.0D, -15.0D, -20.0D, -25.0D, -30.0D, -35.0D, -40.0D, -45.0D, -50.0D, -55.0D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed += speedByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.SLAUGHTERER_GREATAXE.get()) {
+                stats.attack += 150.0D;
+                stats.speed -= 60.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DOUBLE_EDGED_GREATSWORD.get()) {
+                double[] attackByLevel = {45.0D, 54.0D, 67.0D, 78.0D, 86.0D, 95.0D, 106.0D, 115.0D, 129.0D, 140.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(9, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.RAGNAROK.get()) {
+                stats.attack += 200.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.HUNTING_BOW.get()) {
+                double[] attackByLevel = {10.0D, 19.0D, 22.0D, 28.0D, 34.0D, 40.0D, 48.0D, 52.0D, 55.0D, 61.0D};
+                double[] speedByLevel = {5.0D, 10.0D, 15.0D, 22.0D, 30.0D, 40.0D, 48.0D, 53.0D, 62.0D, 70.0D};
+                double[] criticalByLevel = {5.0D, 10.0D, 15.0D, 20.0D, 25.0D, 30.0D, 35.0D, 45.0D, 55.0D, 65.0D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed += speedByLevel[level];
+                stats.critRate += criticalByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BRAVE_BOW.get()) {
+                stats.attack += 70.0D;
+                stats.speed += 80.0D;
+                stats.critRate += 70.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MACE.get()) {
+                double[] attackByLevel = {28.0D, 34.0D, 40.0D, 50.0D, 60.0D, 70.0D, 80.0D, 90.0D, 100.0D, 110.0D};
+                double[] magicByLevel = {5.0D, 10.0D, 15.0D, 20.0D, 25.0D, 30.0D, 40.0D, 50.0D, 60.0D, 70.0D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.magicAttack += magicByLevel[level];
+                stats.hpRegenRate += level <= 3 ? 0.20D : level <= 6 ? 0.30D : 0.40D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DIVINE_PUNISHMENT_MACE.get()) {
+                stats.attack += 130.0D;
+                stats.magicAttack += 90.0D;
+                stats.hpRegenRate += 0.50D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.HALBERD.get()) {
+                double[] attackByLevel = {26.0D, 41.0D, 48.0D, 53.0D, 65.0D, 70.0D, 80.0D, 88.0D, 100.0D, 125.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(9, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BAHAMUT.get()) {
+                stats.attack += 170.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BEAST_HUNTER_SAW.get()) {
+                double[] attackByLevel = {19.0D, 33.0D, 47.0D, 58.0D, 68.0D, 75.0D, 84.0D, 90.0D, 100.0D, 115.0D};
+                double[] speedByLevel = {5.0D, 12.0D, 18.0D, 22.0D, 28.0D, 36.0D, 42.0D, 47.0D, 54.0D, 60.0D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed += speedByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BEAST_SLAYING_SAW_SWORD.get()) {
+                stats.attack += 144.0D;
+                stats.speed += 90.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.SHIELD_GUARD_FORTRESS.get()) {
+                double[] attackByLevel = {10.0D, 15.0D, 22.0D, 30.0D, 36.0D, 48.0D, 51.0D, 58.0D, 65.0D, 80.0D};
+                double[] physicalRateByLevel = {0.95D, 0.90D, 0.85D, 0.80D, 0.75D, 0.70D, 0.65D, 0.60D, 0.55D, 0.50D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.physicalDamageRate *= physicalRateByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.GUARDIAN_FORTRESS.get()) {
+                stats.attack += 100.0D;
+                stats.physicalDamageRate *= 0.45D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DARK_SWORD.get()) {
+                double[] attackByLevel = {24.0D, 34.0D, 48.0D, 55.0D, 64.0D, 77.0D, 83.0D, 90.0D, 104.0D, 110.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(9, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DARK_BLADE.get()) {
+                stats.attack += 175.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.BROKEN_SWORD.get()) {
+                double[] attackByLevel = {7.0D, 14.0D, 21.0D, 28.0D, 35.0D, 43.0D, 50.0D, 57.0D, 64.0D, 70.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(9, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.GRUDGE_SWORD.get()) {
+                stats.attack += 77.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.WARHAMMER.get()) {
+                double[] attackByLevel = {50.0D, 80.0D, 92.0D, 107.0D, 118.0D, 126.0D, 139.0D, 150.0D, 166.0D, 180.0D};
+                double[] magicByLevel = {-50.0D, -80.0D, -92.0D, -107.0D, -118.0D, -126.0D, -117.0D, -106.0D, -90.0D, -76.0D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.magicAttack += magicByLevel[level];
+                stats.critRate += 50.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.ABERRANT_WARHAMMER.get()) {
+                stats.attack += 300.0D;
+                stats.magicAttack -= 500.0D;
+                stats.critRate += 100.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.KNUCKLE_DUSTER.get()) {
+                double[] attackByLevel = {20.0D, 28.0D, 39.0D, 48.0D, 56.0D, 66.0D, 73.0D, 79.0D, 85.0D, 90.0D};
+                double[] speedRateByLevel = {1.05D, 1.10D, 1.15D, 1.20D, 1.25D, 1.30D, 1.35D, 1.40D, 1.45D, 1.50D};
+                int level = Math.max(0, Math.min(9, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed *= speedRateByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.KAISER_GAUNTLET.get()) {
+                stats.attack += 100.0D;
+                stats.speed *= 1.60D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.UCHIGATANA.get()) {
+                double[] attackByLevel = {40.0D, 53.0D, 65.0D, 77.0D, 84.0D, 92.0D, 100.0D, 111.0D, 124.0D, 136.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(9, upgradeLevel))];
+                stats.magicAttack *= 0.01D;
+                stats.critRate += 50.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.KISHIN_BLADE.get()) {
+                stats.attack += 170.0D;
+                stats.magicAttack *= 0.01D;
+                stats.critRate += 100.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.GREAT_IRON_BALL.get()) {
+                double[] attackByLevel = {18.0D, 36.0D, 58.0D, 72.0D, 92.0D, 130.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.HANS_MACHINE_GUN.get()) {
+                double[] attackByLevel = {20.0D, 30.0D, 40.0D, 50.0D, 60.0D, 70.0D};
+                double[] speedByLevel = {-30.0D, -40.0D, -50.0D, -60.0D, -70.0D, -80.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed += speedByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.JUDGMENT_SCYTHE.get()) {
+                double bonus = upgradeLevel >= 5 ? 66.0D : 6.0D;
+                stats.hp += bonus;
+                stats.maxMp += bonus;
+                stats.attack += bonus;
+                stats.defense += bonus;
+                stats.magicAttack += bonus;
+                stats.magicDefense += bonus;
+                stats.speed += bonus;
+                stats.luck += bonus;
+                stats.hpRegenRate += 0.06D;
+                stats.mpRegenRate += 0.06D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.STORM_RULER.get()) {
+                double[] attackByLevel = {24.0D, 42.0D, 63.0D, 84.0D, 111.0D, 120.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                if (level >= 5) {
+                    stats.maxMp += 300.0D;
+                    stats.speed += 100.0D;
+                }
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DEMON_STAFF.get()) {
+                double[] magicByLevel = {20.0D, 30.0D, 40.0D, 50.0D, 60.0D, 70.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.magicAttack += magicByLevel[level];
+                stats.magicAttack *= level >= 5 ? 2.0D : 1.5D;
+                stats.mpCostRate *= level >= 5 ? 3.0D : 2.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MOONLIGHT_GREATSWORD.get()) {
+                double[] attackByLevel = {35.0D, 50.0D, 66.0D, 70.0D, 82.0D, 100.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.magicAttack += attackByLevel[level];
+                stats.hpRegenRate += level >= 5 ? 0.15D : 0.05D;
+                stats.mpRegenRate += level >= 5 ? 0.15D : 0.05D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.CORRUPT_JABBERWOCK_SCYTHE.get()) {
+                double[] attackByLevel = {5.0D, 10.0D, 15.0D, 20.0D, 25.0D, 30.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.magicAttack += attackByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MAD_BOW_JUBJUB.get()) {
+                double[] attackByLevel = {25.0D, 35.0D, 44.0D, 54.0D, 65.0D, 70.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MIRANDA_AXE.get()) {
+                double[] attackByLevel = {50.0D, 100.0D, 200.0D, 300.0D, 400.0D, 500.0D};
+                double[] speedByLevel = {-50.0D, -100.0D, -106.0D, -56.0D, -6.0D, -300.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed += speedByLevel[level];
+                stats.attack *= level >= 5 ? 3.0D : 2.0D;
+                stats.critRate += level >= 5 ? 40.0D : 30.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.RLYEH_STAFF.get()) {
+                double[] magicByLevel = {25.0D, 45.0D, 65.0D, 80.0D, 95.0D, 125.0D};
+                stats.magicAttack += magicByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+                stats.mpRegenRate += 0.50D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DEEP_SEA_KNIGHTS_ANCHOR.get()) {
+                double[] attackByLevel = {45.0D, 95.0D, 170.0D, 240.0D, 300.0D, 450.0D};
+                double[] speedByLevel = {-100.0D, -120.0D, -106.0D, -76.0D, -56.0D, -6.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.speed += speedByLevel[level];
+                stats.attack *= level >= 5 ? 3.0D : 2.0D;
+                stats.critRate -= 100.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.LOST_SWORD.get()) {
+                double[] magicByLevel = {30.0D, 50.0D, 80.0D, 120.0D, 160.0D, 220.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.magicAttack += magicByLevel[level];
+                stats.magicDefense += magicByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.GLACHID.get()) {
+                double[] attackByLevel = {30.0D, 60.0D, 90.0D, 120.0D, 140.0D, 160.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.SLAUGHTERERS_CHAINSAW.get()) {
+                double[] attackByLevel = {25.0D, 45.0D, 60.0D, 80.0D, 92.0D, 108.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MOCK_TURTLE_SOUP_LADLE.get()) {
+                double[] attackByLevel = {1.0D, 2.0D, 3.0D, 4.0D, 5.0D, 6.0D};
+                double[] luckByLevel = {10.0D, 15.0D, 20.0D, 30.0D, 40.0D, 50.0D};
+                double[] luckRateByLevel = {1.05D, 1.10D, 1.20D, 1.30D, 1.40D, 1.50D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.luck += luckByLevel[level];
+                stats.luck *= luckRateByLevel[level];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.DIVINE_ANGEL_DUAL_SWORDS.get()) {
+                double[] attackByLevel = {30.0D, 40.0D, 50.0D, 60.0D, 70.0D, 80.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.HOLY_GUNBLADE.get()) {
+                double[] attackByLevel = {60.0D, 75.0D, 83.0D, 95.0D, 110.0D, 130.0D};
+                stats.attack += attackByLevel[Math.max(0, Math.min(5, upgradeLevel))];
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.MARY_SUES_BRANCH_STAFF.get()) {
+                stats.magicAttack += 500.0D;
+                stats.speed += 500.0D;
+                stats.speed *= 2.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.EUNICES_RAPIER.get()) {
+                double[] attackByLevel = {40.0D, 65.0D, 85.0D, 105.0D, 125.0D, 145.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.attack += attackByLevel[level];
+                stats.critRate += level >= 5 ? 20.0D : 15.0D;
+            }
+            if (!mainHand.isEmpty() && mainHand.getItem() == BlackSouls.RAIDENS_DUAL_AXES.get()) {
+                double[] hpByLevel = {500.0D, 1000.0D, 1500.0D, 2000.0D, 2500.0D, 3000.0D};
+                int level = Math.max(0, Math.min(5, upgradeLevel));
+                stats.hp += hpByLevel[level];
+                stats.hp *= level >= 5 ? 1.40D : 1.30D;
+                stats.critRate -= 100.0D;
+            }
+            if (BlackSouls.BUFF_MANA_REGEN.isPresent() && player.hasEffect(BlackSouls.BUFF_MANA_REGEN.get())) {
+                stats.mpRegenRate += 0.10D;
+            }
+            if (BlackSouls.BUFF_OILY.isPresent() && player.hasEffect(BlackSouls.BUFF_OILY.get())) {
+                stats.speed *= 0.80D;
+            }
             if (BlackSouls.BUFF_STRUGGLE.isPresent() && player.hasEffect(BlackSouls.BUFF_STRUGGLE.get())) {
                 stats.critRate += 30.0D;
             }
             if (BlackSouls.BUFF_BERSERK.isPresent() && player.hasEffect(BlackSouls.BUFF_BERSERK.get())) {
                 stats.attack *= 1.5D;
                 stats.speed *= 1.5D;
+            }
+            if (BlackSouls.BUFF_SELF_HARM.isPresent() && player.hasEffect(BlackSouls.BUFF_SELF_HARM.get())) {
+                stats.attack *= 1.5D;
+                stats.critRate += 50.0D;
+            }
+            if (BlackSouls.BUFF_HAKI.isPresent() && player.hasEffect(BlackSouls.BUFF_HAKI.get())) {
+                stats.hp *= 1.25D;
+                stats.maxMp *= 1.25D;
+                stats.attack *= 1.25D;
+                stats.defense *= 1.25D;
+                stats.magicAttack *= 1.25D;
+                stats.magicDefense *= 1.25D;
+                stats.speed *= 1.25D;
+                stats.luck *= 1.25D;
+            }
+            if (BlackSouls.BUFF_QUICK_RELOAD.isPresent() && player.hasEffect(BlackSouls.BUFF_QUICK_RELOAD.get())) {
+                stats.evasion += 70.0D;
+                stats.speed *= 1.5D;
+            }
+            if (BlackSouls.BUFF_QUICK_RELOAD_CRIT.isPresent() && player.hasEffect(BlackSouls.BUFF_QUICK_RELOAD_CRIT.get())) {
+                stats.critRate += 30.0D;
+            }
+            if (BlackSouls.BUFF_MAD_BIRD_CALL.isPresent() && player.hasEffect(BlackSouls.BUFF_MAD_BIRD_CALL.get())) {
+                stats.attack *= 2.0D;
+                stats.magicAttack *= 2.0D;
+                stats.hpRegenRate += 0.50D;
+            }
+            if (BlackSouls.BUFF_ECLIPSE.isPresent() && player.hasEffect(BlackSouls.BUFF_ECLIPSE.get())) {
+                stats.defense *= 1.25D;
+                stats.magicDefense *= 1.25D;
+                stats.physicalDamageRate *= 0.50D;
+                stats.magicDamageRate *= 0.50D;
+            }
+            if (BlackSouls.BUFF_HIGH_MOBILITY.isPresent() && player.hasEffect(BlackSouls.BUFF_HIGH_MOBILITY.get())) {
+                stats.speed *= 2.0D;
+                stats.extraActionRate += 1.0D;
+            }
+            if (BlackSouls.BUFF_DUAL_SWORD_AURA.isPresent() && player.hasEffect(BlackSouls.BUFF_DUAL_SWORD_AURA.get())) {
+                MobEffectInstance aura = player.getEffect(BlackSouls.BUFF_DUAL_SWORD_AURA.get());
+                int stacks = aura == null ? 0 : Math.min(7, aura.getAmplifier() + 1);
+                stats.attack *= 1.0D + stacks * 0.10D;
+            }
+            if (BlackSouls.BUFF_NATURAL_RECOVERY.isPresent() && player.hasEffect(BlackSouls.BUFF_NATURAL_RECOVERY.get())) {
+                stats.hpRegenRate += 0.50D;
+            }
+            if (BlackSouls.BUFF_HP_REGEN.isPresent() && player.hasEffect(BlackSouls.BUFF_HP_REGEN.get())) {
+                stats.hpRegenRate += 0.10D;
+            }
+            if (BlackSouls.BUFF_HP_MP_UP.isPresent() && player.hasEffect(BlackSouls.BUFF_HP_MP_UP.get())) {
+                stats.hp *= 1.25D;
+                stats.maxMp *= 1.25D;
+            }
+            if (BlackSouls.BUFF_JUGGLING_EVASION.isPresent() && player.hasEffect(BlackSouls.BUFF_JUGGLING_EVASION.get())) {
+                stats.speed *= 1.50D;
+                stats.evasion += 70.0D;
+            }
+            if (BlackSouls.BUFF_NECRONOMICON.isPresent() && player.hasEffect(BlackSouls.BUFF_NECRONOMICON.get())) {
+                stats.mpCostRate = 0.0D;
+            }
+            if (BlackSouls.BUFF_FROSTBITE.isPresent() && player.hasEffect(BlackSouls.BUFF_FROSTBITE.get())) {
+                stats.magicDefense *= 0.80D;
+            }
+            if (BlackSouls.BUFF_LACERATION.isPresent() && player.hasEffect(BlackSouls.BUFF_LACERATION.get())) {
+                stats.attack *= 0.85D;
+                stats.magicAttack *= 0.85D;
+                stats.hpRegenRate -= 0.02D;
+            }
+            if (BlackSouls.BUFF_DEFENSE_KING.isPresent() && player.hasEffect(BlackSouls.BUFF_DEFENSE_KING.get())) {
+                stats.defense *= 9.0D;
+                stats.magicDefense *= 9.0D;
+                stats.hpRegenRate += 1.0D;
+            }
+            if (BlackSouls.BUFF_PLAYWRIGHT.isPresent() && player.hasEffect(BlackSouls.BUFF_PLAYWRIGHT.get())) {
+                stats.attack *= 2.0D;
+                stats.magicAttack *= 2.0D;
+                stats.critRate += 100.0D;
             }
 
             stats.attack *= getAttackShiftMultiplier(player);
@@ -1594,6 +2646,126 @@ public class StatEventHandler {
             clampCalculatedStats(player, stats);
             syncVanillaAttributes(player, stats);
         }
+    }
+
+    private static void applyExpandedOriginalRingStats(BaubleCounter counts, BSPlayerStats stats) {
+        int count;
+
+        stats.hp *= Math.pow(1.10D, counts.count(ItemOriginalRing.Profile.LIFE_PLUS_1));
+        stats.hp *= Math.pow(1.25D, counts.count(ItemOriginalRing.Profile.LIFE_PLUS_2));
+        stats.hp *= Math.pow(1.50D, counts.count(ItemOriginalRing.Profile.LIFE_PLUS_3));
+
+        count = counts.count(ItemOriginalRing.Profile.PUYO_PLUS_1);
+        stats.hp = (stats.hp + count * 4000.0D) * Math.pow(1.30D, count);
+        count = counts.count(ItemOriginalRing.Profile.PUYO_PLUS_2);
+        stats.hp = (stats.hp + count * 4500.0D) * Math.pow(1.40D, count);
+        count = counts.count(ItemOriginalRing.Profile.PUYO_PLUS_3);
+        stats.hp = (stats.hp + count * 5000.0D) * Math.pow(1.50D, count);
+
+        count = counts.count(ItemOriginalRing.Profile.HUNYA_PLUS_1);
+        stats.maxMp = (stats.maxMp + count * 300.0D) * Math.pow(1.10D, count);
+        count = counts.count(ItemOriginalRing.Profile.HUNYA_PLUS_2);
+        stats.maxMp = (stats.maxMp + count * 400.0D) * Math.pow(1.25D, count);
+        count = counts.count(ItemOriginalRing.Profile.HUNYA_PLUS_3);
+        stats.maxMp = (stats.maxMp + count * 500.0D) * Math.pow(1.40D, count);
+
+        stats.evasion += counts.count(ItemOriginalRing.Profile.VOID_PLUS_1) * 15.0D;
+        stats.evasion += counts.count(ItemOriginalRing.Profile.VOID_PLUS_2) * 20.0D;
+        stats.evasion += counts.count(ItemOriginalRing.Profile.VOID_PLUS_3) * 25.0D;
+        stats.hpRegenRate += counts.count(ItemOriginalRing.Profile.EVIL_EYE_PLUS_1) * 0.08D;
+        stats.hpRegenRate += counts.count(ItemOriginalRing.Profile.EVIL_EYE_PLUS_2) * 0.15D;
+        stats.hpRegenRate += counts.count(ItemOriginalRing.Profile.EVIL_EYE_PLUS_3) * 0.20D;
+        stats.mpRegenRate += counts.count(ItemOriginalRing.Profile.GODDESS_PLUS_1) * 0.10D;
+        stats.mpRegenRate += counts.count(ItemOriginalRing.Profile.GODDESS_PLUS_2) * 0.15D;
+        stats.mpRegenRate += counts.count(ItemOriginalRing.Profile.GODDESS_PLUS_3) * 0.20D;
+
+        stats.physicalDamageRate *= Math.pow(0.75D, counts.count(ItemOriginalRing.Profile.IRON_PROTECTION_PLUS_1));
+        stats.physicalDamageRate *= Math.pow(0.70D, counts.count(ItemOriginalRing.Profile.IRON_PROTECTION_PLUS_2));
+        stats.physicalDamageRate *= Math.pow(0.65D, counts.count(ItemOriginalRing.Profile.IRON_PROTECTION_PLUS_3));
+        count = counts.count(ItemOriginalRing.Profile.MAGIC_STONE_PLUS_1);
+        stats.magicDefense += count * 50.0D;
+        stats.magicDamageRate *= Math.pow(0.75D, count);
+        count = counts.count(ItemOriginalRing.Profile.MAGIC_STONE_PLUS_2);
+        stats.magicDefense += count * 50.0D;
+        stats.magicDamageRate *= Math.pow(0.70D, count);
+        count = counts.count(ItemOriginalRing.Profile.MAGIC_STONE_PLUS_3);
+        stats.magicDefense += count * 50.0D;
+        stats.magicDamageRate *= Math.pow(0.65D, count);
+
+        stats.critRate += counts.count(ItemOriginalRing.Profile.WASP_PLUS_1) * 30.0D;
+        stats.critRate += counts.count(ItemOriginalRing.Profile.WASP_PLUS_2) * 40.0D;
+        stats.critRate += counts.count(ItemOriginalRing.Profile.WASP_PLUS_3) * 50.0D;
+        stats.attack += counts.count(ItemOriginalRing.Profile.BLADES_PLUS_1) * 100.0D;
+        stats.attack += counts.count(ItemOriginalRing.Profile.BLADES_PLUS_2) * 150.0D;
+        stats.attack += counts.count(ItemOriginalRing.Profile.BLADES_PLUS_3) * 200.0D;
+        stats.defense += counts.count(ItemOriginalRing.Profile.GUARD_PLUS_1) * 100.0D;
+        stats.defense += counts.count(ItemOriginalRing.Profile.GUARD_PLUS_2) * 150.0D;
+        stats.defense += counts.count(ItemOriginalRing.Profile.GUARD_PLUS_3) * 200.0D;
+        stats.speed += counts.count(ItemOriginalRing.Profile.WIND_GOD_PLUS_1) * 100.0D;
+        stats.speed += counts.count(ItemOriginalRing.Profile.WIND_GOD_PLUS_2) * 150.0D;
+        stats.speed += counts.count(ItemOriginalRing.Profile.WIND_GOD_PLUS_3) * 200.0D;
+        stats.magicAttack += counts.count(ItemOriginalRing.Profile.SPELL_PLUS_1) * 100.0D;
+        stats.magicAttack += counts.count(ItemOriginalRing.Profile.SPELL_PLUS_2) * 150.0D;
+        stats.magicAttack += counts.count(ItemOriginalRing.Profile.SPELL_PLUS_3) * 200.0D;
+
+        applyAllParameterRing(stats, counts.count(ItemOriginalRing.Profile.LUNDINIAN_PLUS_1), 1.10D);
+        stats.evasion -= counts.count(ItemOriginalRing.Profile.LUNDINIAN_PLUS_1) * 10.0D;
+        applyAllParameterRing(stats, counts.count(ItemOriginalRing.Profile.LUNDINIAN_PLUS_2), 1.20D);
+        stats.evasion -= counts.count(ItemOriginalRing.Profile.LUNDINIAN_PLUS_2) * 15.0D;
+        applyAllParameterRing(stats, counts.count(ItemOriginalRing.Profile.LUNDINIAN_PLUS_3), 1.30D);
+        stats.evasion -= counts.count(ItemOriginalRing.Profile.LUNDINIAN_PLUS_3) * 20.0D;
+
+        count = counts.count(ItemOriginalRing.Profile.ALMIGHTY);
+        stats.hp += count * 5000.0D;
+        stats.maxMp += count * 100.0D;
+        stats.attack += count * 500.0D;
+        stats.defense += count * 500.0D;
+        stats.magicAttack += count * 500.0D;
+        stats.magicDefense += count * 500.0D;
+        stats.speed += count * 500.0D;
+        stats.luck += count * 500.0D;
+
+        applySinUpgrade(stats, counts.count(ItemOriginalRing.Profile.SIN_PLUS_1), 0.65D, 55.0D);
+        applySinUpgrade(stats, counts.count(ItemOriginalRing.Profile.SIN_PLUS_2), 0.60D, 60.0D);
+        applySinUpgrade(stats, counts.count(ItemOriginalRing.Profile.SIN_PLUS_3), 0.55D, 70.0D);
+
+        if (counts.count(ItemOriginalRing.Profile.TIGER_FOX) > 0) {
+            stats.targetingRate = 0.0D;
+        }
+        count = counts.count(ItemOriginalRing.Profile.OLD_KING);
+        if (count > 0) {
+            stats.attack = 0.0D;
+            stats.magicAttack *= Math.pow(2.0D, count);
+        }
+        count = counts.count(ItemOriginalRing.Profile.POLAR_BEAR);
+        if (count > 0) {
+            stats.hp *= Math.pow(0.10D, count);
+            stats.critRate += count * 100.0D;
+        }
+        count = counts.count(ItemOriginalRing.Profile.COUNTERATTACK);
+        stats.attack += count * 500.0D;
+        count = counts.count(ItemOriginalRing.Profile.MOLASSES);
+        stats.attack += count * 500.0D;
+    }
+
+    private static void applyAllParameterRing(BSPlayerStats stats, int count, double multiplier) {
+        if (count <= 0) return;
+        double combined = Math.pow(multiplier, count);
+        stats.hp *= combined;
+        stats.maxMp *= combined;
+        stats.attack *= combined;
+        stats.defense *= combined;
+        stats.magicAttack *= combined;
+        stats.magicDefense *= combined;
+        stats.speed *= combined;
+        stats.luck *= combined;
+    }
+
+    private static void applySinUpgrade(BSPlayerStats stats, int count, double multiplier, double probabilityBonus) {
+        if (count <= 0) return;
+        applyAllParameterRing(stats, count, multiplier);
+        stats.critRate += count * probabilityBonus;
+        stats.evasion += count * probabilityBonus;
     }
 
     private static void resetDerivedStats(BSPlayerStats stats) {
@@ -1685,7 +2857,7 @@ public class StatEventHandler {
 
         if (event.getSource().getEntity() instanceof Player player) {
             CompoundTag attackerData = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
-            if (attackerData.getBoolean(TAG_DAGGER_EXTRA_HIT)) {
+            if (attackerData.getBoolean(TAG_DAGGER_EXTRA_HIT) || attackerData.getBoolean(TAG_RING_EXTRA_HIT)) {
                 if (!player.level().isClientSide() && damage > 0.1F) {
                     showDamageFeedback(player, victim, damage);
                 }
@@ -1694,6 +2866,21 @@ public class StatEventHandler {
 
             if (!player.level().isClientSide() && damage > 0.1F) {
                 showDamageFeedback(player, victim, damage);
+            }
+
+            Item heldItem = player.getMainHandItem().getItem();
+            if (!player.level().isClientSide() && damage > 0.0F
+                    && (heldItem == BlackSouls.MAGIC_BLADE.get() || heldItem == BlackSouls.DEMON_GOD_BLADE.get())) {
+                player.heal(damage);
+            }
+
+            if (player instanceof ServerPlayer serverPlayer
+                    && event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                    && !attackerData.getBoolean(TAG_PRECOMPUTED_SKILL_DAMAGE)) {
+                int pumpkinRingCount = getBaubleCount(player, BlackSouls.RING_PUMPKIN_KNIGHT.get());
+                if (pumpkinRingCount > 0) {
+                    schedulePumpkinRingExtraAttacks(serverPlayer, victim, pumpkinRingCount);
+                }
             }
 
             BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
@@ -1709,6 +2896,71 @@ public class StatEventHandler {
                 victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(BlackSouls.BUFF_SEVERE_POISON.get(), 1000, 0));
             }
         }
+    }
+
+    private static void schedulePumpkinRingExtraAttacks(ServerPlayer player, LivingEntity target, int count) {
+        net.minecraft.server.MinecraftServer server = player.serverLevel().getServer();
+        for (int hit = 0; hit < count; hit++) {
+            int executeTick = server.getTickCount() + 2 + hit * 2;
+            server.tell(new net.minecraft.server.TickTask(executeTick, () -> {
+                if (!player.isAlive() || !target.isAlive() || target.isRemoved()) {
+                    return;
+                }
+                CompoundTag data = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
+                data.putBoolean(TAG_RING_EXTRA_HIT, true);
+                target.invulnerableTime = 0;
+                try {
+                    player.attack(target);
+                } finally {
+                    data.remove(TAG_RING_EXTRA_HIT);
+                }
+            }));
+        }
+    }
+
+    private static void activateBattleStartRings(Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        int beeCount = getBaubleCount(player, BlackSouls.RING_BEE.get());
+        int frenziedKingCount = getBaubleCount(player, BlackSouls.RING_FRENZIED_KING.get());
+        int myStruggleCount = getBaubleCount(player, BlackSouls.RING_MY_STRUGGLE.get());
+        int defenseKingCount = getOriginalRingCount(player, ItemOriginalRing.Profile.DEFENSE_KING);
+        int playwrightCount = getBaubleCount(player, BlackSouls.PLAYWRIGHT_HEADSCARF.get());
+        if (beeCount + frenziedKingCount + myStruggleCount + defenseKingCount + playwrightCount <= 0) {
+            return;
+        }
+
+        CompoundTag data = com.BlackSouls.BlackSoulsMod.fabric.data.FabricEntityData.get(player);
+        long gameTime = player.level().getGameTime();
+        boolean enteringCombat = gameTime >= data.getLong(TAG_RING_COMBAT_UNTIL);
+        data.putLong(TAG_RING_COMBAT_UNTIL, gameTime + 200L);
+        if (!enteringCombat) {
+            return;
+        }
+
+        if (beeCount > 0 && BlackSouls.BUFF_DAGGER_EVASION.isPresent()) {
+            player.addEffect(new MobEffectInstance(BlackSouls.BUFF_DAGGER_EVASION.get(), 400, 0));
+        }
+        if (frenziedKingCount > 0 && BlackSouls.BUFF_BERSERK.isPresent()) {
+            player.addEffect(new MobEffectInstance(BlackSouls.BUFF_BERSERK.get(), 2000, 0));
+        }
+        if (myStruggleCount > 0) {
+            applyAttackUp(player, 2000);
+            applyDefenseUp(player, 2000);
+            applyMagicAttackUp(player, 2000);
+            applyMagicDefenseUp(player, 2000);
+            applySpeedUp(player, 2000);
+            applyLuckUp(player, 2000);
+        }
+        if (defenseKingCount > 0 && BlackSouls.BUFF_DEFENSE_KING.isPresent()) {
+            player.addEffect(new MobEffectInstance(BlackSouls.BUFF_DEFENSE_KING.get(), 400, 0));
+        }
+        if (playwrightCount > 0 && BlackSouls.BUFF_PLAYWRIGHT.isPresent()) {
+            player.addEffect(new MobEffectInstance(BlackSouls.BUFF_PLAYWRIGHT.get(), 200, 0));
+        }
+        applyStats(player);
+        syncToClient(serverPlayer);
     }
 
     private static void showDamageFeedback(Player player, LivingEntity victim, float damage) {
@@ -1763,6 +3015,10 @@ public class StatEventHandler {
         server.tell(new net.minecraft.server.TickTask(Math.max(1, (int) Math.round(396 / 50.0)), () -> serverLevel.playSound(null, vX, vY, vZ, BlackSouls.THUNDER1_EVENT.get(), SoundSource.PLAYERS, 1.0f, 1.0f)));
     }
     public static void onLivingHeal(LivingHealEvent event) {
+        if (BlackSouls.BUFF_WEAKNESS.isPresent() && event.getEntity().hasEffect(BlackSouls.BUFF_WEAKNESS.get())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getEntity() instanceof Player player) {
             if (getBaubleCount(player, BlackSouls.RING_GOD_FISH.get()) > 0 || getBaubleCount(player, BlackSouls.OMINOUS_CLOTHES.get()) > 0) {
                 event.setCanceled(true);
@@ -1771,6 +3027,14 @@ public class StatEventHandler {
             if (getBaubleCount(player, BlackSouls.MYSTERY_OF_NIGHT_SKY.get()) > 0) {
                 event.setAmount(event.getAmount() * 1.30F);
             }
+            int miracleCount = getBaubleCount(player, BlackSouls.RING_MIRACLE.get());
+            if (miracleCount > 0) {
+                event.setAmount((float) (event.getAmount() * Math.pow(2.0D, miracleCount)));
+            }
+            int cutDownCount = getOriginalRingCount(player, ItemOriginalRing.Profile.CUT_DOWN);
+            if (cutDownCount > 0) {
+                event.setAmount((float) (event.getAmount() * Math.pow(0.8D, cutDownCount)));
+            }
         }
     }
     public static void onMobEffectApplicable(com.BlackSouls.BlackSoulsMod.fabric.event.living.MobEffectEvent.Applicable event) {
@@ -1778,7 +3042,58 @@ public class StatEventHandler {
             return;
         }
 
+        if (BlackSouls.BUFF_JUGGLING_EVASION.isPresent()
+                && event.getEntity().hasEffect(BlackSouls.BUFF_JUGGLING_EVASION.get())
+                && event.getEffectInstance().getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+            event.setResult(Event.Result.DENY);
+            return;
+        }
+
         if (event.getEntity() instanceof Player player) {
+            net.minecraft.world.effect.MobEffect incomingEffect = event.getEffectInstance().getEffect();
+            if (getBaubleCount(player, BlackSouls.RING_BARBER.get()) > 0 && isParameterDebuff(incomingEffect)) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (getBaubleCount(player, BlackSouls.RING_APPLE.get()) > 0
+                    && BlackSouls.BUFF_SLEEP.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_SLEEP.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (getBaubleCount(player, BlackSouls.RING_BUTCHER.get()) > 0
+                    && BlackSouls.BUFF_MADNESS.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_MADNESS.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (getBaubleCount(player, BlackSouls.RING_PROSTITUTE.get()) > 0
+                    && BlackSouls.BUFF_WEAKNESS.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_WEAKNESS.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (getBaubleCount(player, BlackSouls.WORK_CLOTHES.get()) > 0
+                    && BlackSouls.BUFF_OILY.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_OILY.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            int fighterCount = getBaubleCount(player, BlackSouls.RING_FIGHTER.get());
+            int clubKnightCount = getBaubleCount(player, BlackSouls.RING_CLUB_KNIGHT.get());
+            double stunResistance = 1.0D - Math.pow(0.50D, fighterCount + clubKnightCount);
+            if (stunResistance > 0.0D
+                    && BlackSouls.BUFF_STUN.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_STUN.get()
+                    && Math.random() < stunResistance) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (player.getMainHandItem().getItem() == BlackSouls.MARY_SUES_BRANCH_STAFF.get()
+                    && event.getEffectInstance().getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
             BSPlayerStats stats = BSPlayerStats.get(player).orElse(null);
             if (stats != null) {
                 if (BlackSouls.BUFF_POISON.isPresent() && event.getEffectInstance().getEffect() == BlackSouls.BUFF_POISON.get() && stats.poisonResistRate >= 1.0) {
@@ -1798,6 +3113,35 @@ public class StatEventHandler {
                 }
             }
 
+            if (getOriginalRingCount(player, ItemOriginalRing.Profile.UNICORN) > 0
+                    && BlackSouls.BUFF_FROSTBITE.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_FROSTBITE.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (getOriginalRingCount(player, ItemOriginalRing.Profile.LION) > 0
+                    && BlackSouls.BUFF_LACERATION.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_LACERATION.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            if (getOriginalRingCount(player, ItemOriginalRing.Profile.BREAK_RESISTANCE) > 0
+                    && BlackSouls.BUFF_DEFENSELESS.isPresent()
+                    && incomingEffect == BlackSouls.BUFF_DEFENSELESS.get()) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+            int holyForestCount = getOriginalRingCount(player, ItemOriginalRing.Profile.HOLY_FOREST);
+            int abyssArmorCount = getBaubleCount(player, BlackSouls.ABYSS_ARMOR.get());
+            int abyssHelmetCount = getBaubleCount(player, BlackSouls.ABYSS_HELMET.get());
+            double ailmentPassRate = Math.pow(0.70D, holyForestCount + abyssArmorCount)
+                    * Math.pow(0.80D, abyssHelmetCount);
+            if (incomingEffect.getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL
+                    && Math.random() >= ailmentPassRate) {
+                event.setResult(Event.Result.DENY);
+                return;
+            }
+
             if (BlackSouls.BUFF_DEFENSELESS.isPresent() && event.getEffectInstance().getEffect() == BlackSouls.BUFF_DEFENSELESS.get()) {
                 if (BlackSouls.BUFF_KNIGHTS_GLORY.isPresent() && player.hasEffect(BlackSouls.BUFF_KNIGHTS_GLORY.get())) {
                     event.setResult(Event.Result.DENY); return;
@@ -1815,13 +3159,13 @@ public class StatEventHandler {
                 }
             }
             if (BlackSouls.BUFF_MADNESS.isPresent() && event.getEffectInstance().getEffect() == BlackSouls.BUFF_MADNESS.get()) {
-                if (getBaubleCount(player, BlackSouls.RABBIT_EARS.get()) > 0 && Math.random() < 0.50) {
-                    event.setResult(Event.Result.DENY); return;
-                }
-                if (getBaubleCount(player, BlackSouls.BUNNY_GIRL_UNIFORM.get()) > 0 && Math.random() < 0.50) {
-                    event.setResult(Event.Result.DENY); return;
-                }
-                if (getBaubleCount(player, BlackSouls.PROSTITUTE_DRESS.get()) > 0 && Math.random() < 0.50) {
+                int resistanceSources = getBaubleCount(player, BlackSouls.RABBIT_EARS.get())
+                        + getBaubleCount(player, BlackSouls.BUNNY_GIRL_UNIFORM.get())
+                        + getBaubleCount(player, BlackSouls.PROSTITUTE_DRESS.get());
+                int yellowClothCount = getBaubleCount(player, BlackSouls.YELLOW_CLOTH.get());
+                double madnessPassRate = Math.min(1.0D,
+                        Math.pow(0.50D, resistanceSources) * Math.pow(2.0D, yellowClothCount));
+                if (Math.random() >= madnessPassRate) {
                     event.setResult(Event.Result.DENY); return;
                 }
             }
@@ -1837,6 +3181,21 @@ public class StatEventHandler {
                 }
             }
         }
+    }
+
+    private static boolean isParameterDebuff(net.minecraft.world.effect.MobEffect effect) {
+        return effect == BlackSouls.BUFF_ATK_DOWN.get()
+                || effect == BlackSouls.BUFF_ATK_DOWN_2.get()
+                || effect == BlackSouls.BUFF_DEF_DOWN.get()
+                || effect == BlackSouls.BUFF_DEF_DOWN_2.get()
+                || effect == BlackSouls.BUFF_MAGIC_ATK_DOWN.get()
+                || effect == BlackSouls.BUFF_MAGIC_ATK_DOWN_2.get()
+                || effect == BlackSouls.BUFF_MAGIC_DEF_DOWN.get()
+                || effect == BlackSouls.BUFF_MAGIC_DEF_DOWN_2.get()
+                || effect == BlackSouls.BUFF_LUCK_DOWN.get()
+                || effect == BlackSouls.BUFF_LUCK_DOWN_2.get()
+                || effect == BlackSouls.BUFF_SPEED_DOWN.get()
+                || effect == BlackSouls.BUFF_SPEED_DOWN_2.get();
     }
     public static void onPlayerRespawn(com.BlackSouls.BlackSoulsMod.fabric.event.player.PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
@@ -1862,6 +3221,26 @@ public class StatEventHandler {
         }
 
         Player player = event.player;
+        if (player instanceof ServerPlayer serverPlayer) {
+            com.BlackSouls.BlackSoulsMod.item.weapon.ItemOriginalBow.tickHansMachineGunBursts(serverPlayer);
+            if (player.getMainHandItem().getItem() == BlackSouls.HOLY_GUNBLADE.get()) {
+                com.BlackSouls.BlackSoulsMod.util.skill.SkillHolyGunbladeArt.ensureAmmoState(serverPlayer);
+            } else {
+                player.removeEffect(BlackSouls.BUFF_GUNBLADE_AMMO_I.get());
+                player.removeEffect(BlackSouls.BUFF_GUNBLADE_AMMO_II.get());
+                player.removeEffect(BlackSouls.BUFF_GUNBLADE_AMMO_III.get());
+            }
+            if (player.getMainHandItem().getItem() != BlackSouls.DIVINE_ANGEL_DUAL_SWORDS.get()) {
+                player.removeEffect(BlackSouls.BUFF_DUAL_SWORD_AURA.get());
+            }
+            if (player.getMainHandItem().getItem() == BlackSouls.MARY_SUES_BRANCH_STAFF.get()) {
+                for (MobEffectInstance effect : new ArrayList<>(player.getActiveEffects())) {
+                    if (effect.getEffect().getCategory() == net.minecraft.world.effect.MobEffectCategory.HARMFUL) {
+                        player.removeEffect(effect.getEffect());
+                    }
+                }
+            }
+        }
         BaubleCounter counts = new BaubleCounter(player);
         applyPassiveSnakeDressPoison(player, counts);
         updateChronoClockState(player, counts.hasChronoClock());
@@ -1916,6 +3295,7 @@ public class StatEventHandler {
     }
 
     private static void tickServerPlayerResources(ServerPlayer serverPlayer, Player player, BSPlayerStats stats, BaubleCounter counts) {
+        tickPuppetRing(serverPlayer, stats, counts);
         boolean syncNeeded = clearChronoClockBindingsIfNeeded(stats, counts.hasChronoClock());
         double previousActionPoints = stats.getCurrentActionPoints();
         double maxActionPoints = SkillUtils.getActionCount(
@@ -1957,6 +3337,81 @@ public class StatEventHandler {
         if (stats.lostSouls > 0 && player.isAlive()) {
             tryRecoverLostSouls(serverPlayer, stats);
         }
+    }
+
+    private static void tickPuppetRing(ServerPlayer player, BSPlayerStats stats, BaubleCounter counts) {
+        if (player.tickCount % 5 != 0
+                || counts.count(ItemOriginalRing.Profile.PUPPET) <= 0
+                || !player.isAlive()
+                || player.isSpectator()
+                || player.isCrouching()
+                || player.containerMenu != player.inventoryMenu) {
+            return;
+        }
+
+        LivingEntity target = player.level().getEntitiesOfClass(
+                        LivingEntity.class,
+                        player.getBoundingBox().inflate(12.0D),
+                        entity -> entity != player
+                                && entity.isAlive()
+                                && !entity.isSpectator()
+                                && (entity instanceof net.minecraft.world.entity.monster.Enemy
+                                || com.BlackSouls.BlackSoulsMod.util.BSMobStatManager.hasManagedStats(entity))
+                                && player.hasLineOfSight(entity))
+                .stream()
+                .min(java.util.Comparator.comparingDouble(player::distanceToSqr))
+                .orElse(null);
+        if (target == null) {
+            return;
+        }
+
+        if (com.BlackSouls.BlackSoulsMod.util.skill.SkillRegistry.tryCastPuppetSkill(player, stats, target)) {
+            return;
+        }
+
+        ItemStack weapon = player.getMainHandItem();
+        if (weapon.getItem() instanceof com.BlackSouls.BlackSoulsMod.item.weapon.ItemOriginalBow) {
+            tryPuppetRangedAttack(player, target, weapon);
+        } else if (player.distanceToSqr(target) <= 20.25D && player.getAttackStrengthScale(0.5F) >= 0.90F) {
+            player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+            player.attack(target);
+        }
+    }
+
+    private static void tryPuppetRangedAttack(ServerPlayer player, LivingEntity target, ItemStack weapon) {
+        CompoundTag data = SkillUtils.getPersistedData(player);
+        long gameTime = player.level().getGameTime();
+        if (gameTime < data.getLong(TAG_PUPPET_RANGED_COOLDOWN)) {
+            return;
+        }
+
+        ItemStack ammo = player.getProjectile(weapon);
+        boolean virtualArrow = ammo.isEmpty() && player.getAbilities().instabuild;
+        if (virtualArrow) {
+            ammo = new ItemStack(net.minecraft.world.item.Items.ARROW);
+        }
+        if (!(ammo.getItem() instanceof net.minecraft.world.item.ArrowItem arrowItem)) {
+            return;
+        }
+
+        net.minecraft.world.entity.projectile.AbstractArrow arrow =
+                arrowItem.createArrow(player.level(), ammo, player);
+        arrow.setPos(player.getX(), player.getEyeY() - 0.1D, player.getZ());
+        double dx = target.getX() - player.getX();
+        double dz = target.getZ() - player.getZ();
+        double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+        double dy = target.getY(0.5D) - arrow.getY() + horizontalDistance * 0.05D;
+        arrow.shoot(dx, dy, dz, 2.5F, 1.0F);
+        if (virtualArrow) {
+            arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.CREATIVE_ONLY;
+        } else if (!player.getAbilities().instabuild) {
+            ammo.shrink(1);
+        }
+        player.level().addFreshEntity(arrow);
+        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0F, 1.0F);
+        data.putLong(TAG_PUPPET_RANGED_COOLDOWN, gameTime + 20L);
     }
 
     private static boolean clearChronoClockBindingsIfNeeded(BSPlayerStats stats, boolean chronoClockEquipped) {
@@ -2183,6 +3638,11 @@ public class StatEventHandler {
     public static void onEntityHurt(LivingHurtEvent event) {
         if (!event.getEntity().level().isClientSide()) {
             net.minecraft.world.entity.LivingEntity target = event.getEntity();
+            if (BlackSouls.BUFF_OILY.isPresent()
+                    && target.hasEffect(BlackSouls.BUFF_OILY.get())
+                    && event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+                event.setAmount(event.getAmount() * 1.5F);
+            }
             if (target.hasEffect(BlackSouls.BUFF_SLEEP.get())) {
 
                 float originalDamage = event.getAmount();
