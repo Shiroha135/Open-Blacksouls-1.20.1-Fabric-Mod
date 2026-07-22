@@ -9,5 +9,6 @@ public class ModEntityEvents {
         FabricDefaultAttributeRegistry.register(BSEntityRegistry.HAIL_CAESAR.get(), EntityHailCaesar.createAttributes());
         FabricDefaultAttributeRegistry.register(BSEntityRegistry.HELL_PRINCE.get(), EntityHellPrince.createAttributes());
         FabricDefaultAttributeRegistry.register(BSEntityRegistry.TEST_DUMMY.get(), EntityTestDummy.createAttributes());
+        FabricDefaultAttributeRegistry.register(BSEntityRegistry.MEAT_WALL.get(), EntityMeatWall.createAttributes());
     }
 }

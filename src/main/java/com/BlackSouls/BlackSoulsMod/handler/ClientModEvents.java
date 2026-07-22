@@ -5,11 +5,13 @@ import com.BlackSouls.BlackSoulsMod.client.render.AnimationRegistry;
 import com.BlackSouls.BlackSoulsMod.client.render.RenderHailCaesar;
 import com.BlackSouls.BlackSoulsMod.client.render.RenderHellPrince;
 import com.BlackSouls.BlackSoulsMod.client.render.RenderNoden;
+import com.BlackSouls.BlackSoulsMod.client.render.RenderMeatWall;
 import com.BlackSouls.BlackSoulsMod.client.render.RenderTestDummy;
 import com.BlackSouls.BlackSoulsMod.client.tooltip.ClientSpongeNameTooltipComponent;
 import com.BlackSouls.BlackSoulsMod.client.tooltip.SpongeNameTooltipComponent;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.TooltipComponentCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
@@ -30,11 +32,13 @@ import org.jetbrains.annotations.Nullable;
 
 public class ClientModEvents {
     public static void register() {
+        EntityModelLayerRegistry.registerModelLayer(RenderMeatWall.LAYER_LOCATION, RenderMeatWall.MeatWallModel::createBodyLayer);
         EntityRendererRegistry.register(BSEntityRegistry.NODEN.get(), RenderNoden::new);
         EntityRendererRegistry.register(BSEntityRegistry.HAIL_CAESAR.get(), RenderHailCaesar::new);
         EntityRendererRegistry.register(BSEntityRegistry.TEST_DUMMY.get(), RenderTestDummy::new);
         EntityRendererRegistry.register(BSEntityRegistry.THROWN_BLADE.get(), ThrownItemRenderer::new);
         EntityRendererRegistry.register(BSEntityRegistry.HELL_PRINCE.get(), RenderHellPrince::new);
+        EntityRendererRegistry.register(BSEntityRegistry.MEAT_WALL.get(), RenderMeatWall::new);
         ParticleFactoryRegistry.getInstance().register(ParticleTypes.DAMAGE_INDICATOR, NoOpParticleProvider::new);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override
